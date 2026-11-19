@@ -68,6 +68,9 @@ Route::middleware('auth')->group(function () {
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/sensors', [SensorController::class, 'index'])
          ->name('sensors.index');
+         
+     Route::get('/sensors/live-data', [SensorController::class, 'liveData'])
+    ->name('sensors.live-data');
 });
 
 require __DIR__.'/auth.php';

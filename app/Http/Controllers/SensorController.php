@@ -154,6 +154,44 @@ public function index(Request $request): View
             ->with('success', 'Sensor updated successfully.');
     }
 
+        public function liveData(Request $request)
+        {
+            $user = $request->user();
+
+            $pondsQuery = Pond::with('sensors.latestReading');
+
+            if ($user->isFarmer()) {
+                $pondsQuery->where('farmer_id', $user->id);
+            } elseif (!$user->isAdmin()) {
+                abort(403);
+            }
+
+            $ponds = $pondsQuery->get();
+
+            $sensors = $ponds->flatMap(function ($pond) {
+                return $pond->sensors->map(function ($sensor) {
+                    $latest = $sensor->latestReading;
+
+                    $connected = $sensor->status === 'active'
+                        && $sensor->last_reading_at
+                        && $sensor->last_reading_at->greaterThan(now()->subMinutes(2));
+
+                    return [
+                        'id' => $sensor->id,
+                        'value' => $latest?->value,
+                        'unit' => $latest?->unit,
+                        'measured_at' => $latest?->measured_at?->toIso8601String(),
+                        'connected' => (bool) $connected,
+                    ];
+                });
+            })->values();
+
+            return response()->json([
+                'sensors' => $sensors,
+            ]);
+        }
+
+
     public function deactivate(Request $request, string $sensor): RedirectResponse
     {
         $sensor = $this->findSensor($sensor, $request->user());
