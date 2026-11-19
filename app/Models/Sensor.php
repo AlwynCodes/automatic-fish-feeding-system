@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Sensor extends Model
 {
@@ -34,7 +35,13 @@ class Sensor extends Model
     }
 
     public function readings(): HasMany
-    {
-        return $this->hasMany(SensorReading::class);
-    }
+{
+    return $this->hasMany(SensorReading::class);
 }
+
+public function latestReading(): HasOne
+{
+    return $this->hasOne(SensorReading::class)->latestOfMany('measured_at');
+}
+    }
+

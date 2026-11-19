@@ -139,24 +139,34 @@
 
                                     </div>
 
-                                    <div class="mt-6">
-                                        <p class="text-sm text-gray-500">
-                                            Latest Reading
-                                        </p>
+                                                                            
+                                        <div class="mt-6">
+                                            <p class="text-sm text-gray-500">
+                                                Latest Reading
+                                            </p>
 
-                                        <div class="flex items-baseline gap-2 mt-1">
-                                            <span class="text-3xl font-bold text-gray-800">
-                                                --
-                                            </span>
-                                            <span class="text-sm text-gray-500">
-                                                {{ $details['unit'] }}
-                                            </span>
+                                            <div class="flex items-baseline gap-2 mt-1">
+                                                <span class="text-3xl font-bold text-gray-800">
+                                                    {{ $sensor?->latestReading?->value ?? '--' }}
+                                                </span>
+
+                                                <span class="text-sm text-gray-500">
+                                                    {{ $details['unit'] }}
+                                                </span>
+                                            </div>
+
+                                            @if($sensor?->latestReading)
+                                                <p class="text-sm text-gray-500 mt-2">
+                                                    Recorded:
+                                                    {{ $sensor->latestReading->measured_at->format('M d, Y h:i:s A') }}
+                                                </p>
+                                            @else
+                                                <p class="text-sm text-gray-500 mt-2">
+                                                    Awaiting first sensor reading
+                                                </p>
+                                            @endif
                                         </div>
 
-                                        <p class="text-sm text-gray-500 mt-2">
-                                            Awaiting first sensor reading
-                                        </p>
-                                    </div>
 
                                     <div class="border-t mt-5 pt-4 text-sm space-y-2">
 

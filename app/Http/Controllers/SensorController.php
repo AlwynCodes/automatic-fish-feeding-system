@@ -49,11 +49,14 @@ class SensorController extends Controller
         return $this->sensorsFor($user)->findOrFail($sensorId);
     }
 
-    public function index(Request $request): View
+    
+public function index(Request $request): View
 {
     $user = $request->user();
 
-    $pondsQuery = Pond::with(['sensors']);
+    $pondsQuery = Pond::with([
+        'sensors.latestReading'
+    ]);
 
     if ($user->isFarmer()) {
         $pondsQuery->where('farmer_id', $user->id);
@@ -65,6 +68,7 @@ class SensorController extends Controller
 
     return view('sensors.index', compact('ponds'));
 }
+
     public function create(Request $request): View
     {
         $ponds = $this->pondsFor($request->user());
