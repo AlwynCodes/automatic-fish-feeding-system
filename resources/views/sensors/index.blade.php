@@ -1,0 +1,222 @@
+
+<x-app-layout>
+    <x-slot name="header">
+        <div>
+            <h2 class="font-semibold text-xl text-gray-800">
+                Sensor Monitoring
+            </h2>
+            <p class="text-sm text-gray-500 mt-1">
+                Monitor the dissolved oxygen and water temperature sensors assigned to your ponds.
+            </p>
+        </div>
+    </x-slot>
+
+    <div class="py-8">
+        <div class="max-w-7xl mx-auto px-6">
+
+            @if(session('success'))
+                <div class="bg-green-100 text-green-800 p-4 rounded-lg mb-5">
+                    {{ session('success') }}
+                </div>
+            @endif
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+
+                <div class="bg-white shadow rounded-lg p-5">
+                    <p class="text-sm text-gray-500">Total Ponds</p>
+                    <h3 class="text-3xl font-bold text-gray-800 mt-2">
+                        {{ $ponds->count() }}
+                    </h3>
+                </div>
+
+                <div class="bg-white shadow rounded-lg p-5">
+                    <p class="text-sm text-gray-500">Registered Sensors</p>
+                    <h3 class="text-3xl font-bold text-gray-800 mt-2">
+                        {{ $ponds->sum(fn ($pond) => $pond->sensors->count()) }}
+                    </h3>
+                </div>
+
+                <div class="bg-white shadow rounded-lg p-5">
+                    <p class="text-sm text-gray-500">Expected Sensors per Pond</p>
+                    <h3 class="text-3xl font-bold text-gray-800 mt-2">
+                        2
+                    </h3>
+                    <p class="text-xs text-gray-500 mt-1">
+                        Dissolved Oxygen + Water Temperature
+                    </p>
+                </div>
+
+            </div>
+
+            @forelse($ponds as $pond)
+
+                <div class="bg-white shadow rounded-lg mb-6 overflow-hidden">
+
+                    <div class="bg-gray-50 border-b p-5">
+                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+
+                            <div>
+                                <h3 class="text-lg font-semibold text-gray-800">
+                                    {{ $pond->pond_name }}
+                                </h3>
+
+                                <p class="text-sm text-gray-500">
+                                    {{ $pond->location ?: 'No location specified' }}
+                                </p>
+                            </div>
+
+                            <div class="text-sm text-gray-600">
+                                Pond Status:
+                                <span class="font-semibold">
+                                    {{ ucfirst($pond->status) }}
+                                </span>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <div class="p-5">
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+                            @foreach([
+                                'dissolved_oxygen' => [
+                                    'name' => 'Dissolved Oxygen',
+                                    'unit' => 'mg/L',
+                                    'description' => 'Measures the amount of oxygen dissolved in pond water.',
+                                ],
+                                'water_temperature' => [
+                                    'name' => 'Water Temperature',
+                                    'unit' => '°C',
+                                    'description' => 'Measures the temperature of the pond water.',
+                                ],
+                            ] as $type => $details)
+
+                                @php
+                                    $sensor = $pond->sensors->firstWhere('sensor_type', $type);
+
+                                    $connected = $sensor
+                                        && $sensor->last_reading_at
+                                        && $sensor->last_reading_at->greaterThan(now()->subMinutes(2))
+                                        && $sensor->status === 'active';
+                                @endphp
+
+                                <div class="border rounded-lg p-5">
+
+                                    <div class="flex items-start justify-between gap-3">
+
+                                        <div>
+                                            <h4 class="font-semibold text-gray-800">
+                                                {{ $details['name'] }}
+                                            </h4>
+
+                                            <p class="text-sm text-gray-500 mt-1">
+                                                {{ $details['description'] }}
+                                            </p>
+                                        </div>
+
+                                        @if($connected)
+                                            <span class="px-3 py-1 text-xs rounded-full bg-green-100 text-green-700 whitespace-nowrap">
+                                                Connected
+                                            </span>
+                                        @elseif($sensor && $sensor->status === 'inactive')
+                                            <span class="px-3 py-1 text-xs rounded-full bg-gray-200 text-gray-700 whitespace-nowrap">
+                                                Inactive
+                                            </span>
+                                        @elseif($sensor && $sensor->status === 'maintenance')
+                                            <span class="px-3 py-1 text-xs rounded-full bg-yellow-100 text-yellow-700 whitespace-nowrap">
+                                                Maintenance
+                                            </span>
+                                        @elseif($sensor && $sensor->last_reading_at)
+                                            <span class="px-3 py-1 text-xs rounded-full bg-red-100 text-red-700 whitespace-nowrap">
+                                                Offline
+                                            </span>
+                                        @else
+                                            <span class="px-3 py-1 text-xs rounded-full bg-gray-200 text-gray-700 whitespace-nowrap">
+                                                Not Connected
+                                            </span>
+                                        @endif
+
+                                    </div>
+
+                                    <div class="mt-6">
+                                        <p class="text-sm text-gray-500">
+                                            Latest Reading
+                                        </p>
+
+                                        <div class="flex items-baseline gap-2 mt-1">
+                                            <span class="text-3xl font-bold text-gray-800">
+                                                --
+                                            </span>
+                                            <span class="text-sm text-gray-500">
+                                                {{ $details['unit'] }}
+                                            </span>
+                                        </div>
+
+                                        <p class="text-sm text-gray-500 mt-2">
+                                            Awaiting first sensor reading
+                                        </p>
+                                    </div>
+
+                                    <div class="border-t mt-5 pt-4 text-sm space-y-2">
+
+                                        <div class="flex justify-between gap-2">
+                                            <span class="text-gray-500">Sensor Code</span>
+                                            <span class="font-medium text-gray-800">
+                                                {{ $sensor?->sensor_code ?? 'Not assigned' }}
+                                            </span>
+                                        </div>
+
+                                        <div class="flex justify-between gap-2">
+                                            <span class="text-gray-500">Source</span>
+                                            <span class="font-medium text-gray-800">
+                                                {{ $sensor ? ($sensor->is_simulated ? 'Simulation' : 'ESP32 Hardware') : 'Not assigned' }}
+                                            </span>
+                                        </div>
+
+                                        <div class="flex justify-between gap-2">
+                                            <span class="text-gray-500">Last Communication</span>
+                                            <span class="font-medium text-gray-800">
+                                                {{ $sensor?->last_reading_at?->format('M d, Y h:i A') ?? 'No communication yet' }}
+                                            </span>
+                                        </div>
+
+                                    </div>
+
+                                </div>
+
+                            @endforeach
+
+                        </div>
+
+                        @if($pond->sensors->count() !== 2)
+                            <div class="mt-4 bg-yellow-50 border border-yellow-200 text-yellow-800 rounded-lg p-3 text-sm">
+                                This pond does not currently have both expected sensor records. Please check its sensor setup.
+                            </div>
+                        @endif
+
+                    </div>
+                </div>
+
+            @empty
+
+                <div class="bg-white shadow rounded-lg p-10 text-center">
+                    <h3 class="text-lg font-semibold text-gray-800">
+                        No Ponds Available
+                    </h3>
+
+                    <p class="text-gray-500 mt-2">
+                        Register a pond first. FeedSense will automatically assign its two supported sensors.
+                    </p>
+
+                    <a href="{{ route('ponds.create') }}"
+                       class="inline-block mt-5 bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-lg">
+                        Register a Pond
+                    </a>
+                </div>
+
+            @endforelse
+
+        </div>
+    </div>
+</x-app-layout>

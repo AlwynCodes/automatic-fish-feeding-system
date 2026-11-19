@@ -1,0 +1,73 @@
+
+<?php
+
+use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Farmer\DashboardController as FarmerDashboardController;
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\PondController;
+use App\Http\Controllers\SensorController;
+
+Route::get('/', function () {
+    return redirect()->route('login');
+});
+
+Route::middleware(['auth', 'verified'])->group(function () {
+
+    Route::get('/dashboard', function () {
+        return auth()->user()->isAdmin()
+            ? redirect()->route('admin.dashboard')
+            : redirect()->route('farmer.dashboard');
+    })->name('dashboard');
+
+    Route::middleware('role:admin')->group(function () {
+        Route::get('/admin/dashboard', [AdminDashboardController::class, 'index'])
+            ->name('admin.dashboard');
+    });
+
+    Route::middleware('role:farmer')->group(function () {
+        Route::get('/farmer/dashboard', [FarmerDashboardController::class, 'index'])
+            ->name('farmer.dashboard');
+    });
+
+});
+
+Route::middleware('auth')->group(function () {
+    Route::get('/profile', [ProfileController::class, 'edit'])
+        ->name('profile.edit');
+
+    Route::patch('/profile', [ProfileController::class, 'update'])
+        ->name('profile.update');
+
+    Route::delete('/profile', [ProfileController::class, 'destroy'])
+        ->name('profile.destroy');
+});
+
+Route::middleware('auth')->group(function () {
+    Route::get('/ponds', [PondController::class, 'index'])
+        ->name('ponds.index');
+
+    Route::get('/ponds/create', [PondController::class, 'create'])
+        ->name('ponds.create');
+
+    Route::post('/ponds', [PondController::class, 'store'])
+        ->name('ponds.store');
+
+    Route::get('/ponds/{pond}', [PondController::class, 'show'])
+        ->name('ponds.show');
+
+    Route::get('/ponds/{pond}/edit', [PondController::class, 'edit'])
+        ->name('ponds.edit');
+
+    Route::put('/ponds/{pond}', [PondController::class, 'update'])
+        ->name('ponds.update');
+
+    Route::patch('/ponds/{pond}/deactivate', [PondController::class, 'deactivate'])
+        ->name('ponds.deactivate');
+});
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('/sensors', [SensorController::class, 'index'])
+         ->name('sensors.index');
+});
+
+require __DIR__.'/auth.php';
