@@ -3,36 +3,114 @@
 namespace App\Http\Controllers;
 
 use App\Models\Alert;
+use App\Models\Pond;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class AlertController extends Controller
 {
     /**
-     * Display alerts based on the user's role.
+     * Display alerts, statistics, and filters based on the user's role.
      */
     public function index(Request $request)
     {
         $user = $request->user();
 
-        $query = Alert::with([
-            'pond',
-            'sensor',
-            'acknowledgedBy',
-            'resolvedBy',
-        ]);
+        // Base query: restrict farmers to their own ponds.
+        $baseQuery = Alert::query();
 
-        // Farmers can only view alerts from their own ponds.
         if ($user->isFarmer()) {
-            $query->whereHas('pond', function ($pondQuery) use ($user) {
+            $baseQuery->whereHas('pond', function ($pondQuery) use ($user) {
                 $pondQuery->where('farmer_id', $user->id);
             });
         } elseif (!$user->isAdmin()) {
             abort(403);
         }
 
-        $alerts = $query->latest()->paginate(15);
+        // Calculate statistics independently of the selected filters.
+        $stats = [
+            'total' => (clone $baseQuery)->count(),
 
-        return view('alerts.index', compact('alerts'));
+            'active' => (clone $baseQuery)
+                ->where('status', 'active')
+                ->count(),
+
+            'critical' => (clone $baseQuery)
+                ->where('severity', 'critical')
+                ->count(),
+
+            'acknowledged' => (clone $baseQuery)
+                ->where('status', 'acknowledged')
+                ->count(),
+
+            'resolved' => (clone $baseQuery)
+                ->where('status', 'resolved')
+                ->count(),
+        ];
+
+        // Validate filter inputs.
+        $filters = $request->validate([
+            'pond_id' => ['nullable', 'integer'],
+            'severity' => [
+                'nullable',
+                Rule::in(['warning', 'critical']),
+            ],
+            'status' => [
+                'nullable',
+                Rule::in(['active', 'acknowledged', 'resolved']),
+            ],
+            'search' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        // Build the filtered alert query.
+        $query = (clone $baseQuery)->with([
+            'pond',
+            'sensor',
+            'acknowledgedBy',
+            'resolvedBy',
+        ]);
+
+        if (!empty($filters['pond_id'])) {
+            $query->where('pond_id', $filters['pond_id']);
+        }
+
+        if (!empty($filters['severity'])) {
+            $query->where('severity', $filters['severity']);
+        }
+
+        if (!empty($filters['status'])) {
+            $query->where('status', $filters['status']);
+        }
+
+        if (!empty($filters['search'])) {
+            $search = $filters['search'];
+
+            $query->where(function ($searchQuery) use ($search) {
+                $searchQuery->whereHas('pond', function ($pondQuery) use ($search) {
+                    $pondQuery->where('pond_name', 'like', "%{$search}%");
+                })->orWhereHas('sensor', function ($sensorQuery) use ($search) {
+                    $sensorQuery->where('sensor_code', 'like', "%{$search}%");
+                });
+            });
+        }
+
+        $alerts = $query->latest()->paginate(15)->withQueryString();
+
+        // Only show ponds the current user is authorized to access.
+        $pondsQuery = Pond::query();
+
+        if ($user->isFarmer()) {
+            $pondsQuery->where('farmer_id', $user->id);
+        }
+
+        $ponds = $pondsQuery->orderBy('pond_name')->get();
+
+        return view('alerts.index', compact(
+            'alerts',
+            'ponds',
+            'filters',
+            'stats'
+        ));
     }
 
     /**
