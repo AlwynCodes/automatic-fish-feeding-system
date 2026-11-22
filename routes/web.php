@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\FeedingController;
 use App\Http\Controllers\FeedingReportController;
 use App\Http\Controllers\SensorReportController;
+use App\Http\Controllers\Admin\AuditLogController;
 
 Route::get('/', function () {
     return redirect()->route('login');
@@ -130,13 +131,17 @@ Route::middleware(['auth', 'verified'])->group(function () {
         
     Route::get('/feeding/reports', [FeedingReportController::class, 'index'])
     ->name('feeding.reports.index');
-    
+
     // Sensor Reports & Analytics
     Route::get('/sensors/reports', [SensorReportController::class, 'index'])
         ->name('sensors.reports.index');
         
 });
 
-
+// Administrator Audit Logs
+Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
+    Route::get('/admin/audit-logs', [AuditLogController::class, 'index'])
+        ->name('admin.audit-logs.index');
+});
 
 require __DIR__.'/auth.php';
