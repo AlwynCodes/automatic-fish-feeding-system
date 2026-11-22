@@ -154,6 +154,7 @@ public function index(Request $request): View
             ->with('success', 'Sensor updated successfully.');
     }
 
+        
         public function liveData(Request $request)
         {
             $user = $request->user();
@@ -181,6 +182,8 @@ public function index(Request $request): View
                         'value' => $latest?->value,
                         'unit' => $latest?->unit,
                         'measured_at' => $latest?->measured_at?->toIso8601String(),
+                        'status' => $sensor->status,
+                        'last_reading_at' => $sensor->last_reading_at?->toIso8601String(),
                         'connected' => (bool) $connected,
                     ];
                 });
@@ -190,6 +193,7 @@ public function index(Request $request): View
                 'sensors' => $sensors,
             ]);
         }
+
 
 
     public function deactivate(Request $request, string $sensor): RedirectResponse
