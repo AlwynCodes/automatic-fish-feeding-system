@@ -78,7 +78,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/thresholds', [PondThresholdController::class, 'index'])
         ->name('thresholds.index');
 
-    Route::get('/ponds/{pond}/thresholds', [PondThresholdController::class, 'edit'])
+    Route::get('/ponds/{pond}/thresholds/{sensorType}', [PondThresholdController::class, 'edit'])
         ->name('thresholds.edit');
 
     Route::put('/ponds/{pond}/thresholds', [PondThresholdController::class, 'update'])

@@ -84,7 +84,7 @@
                                     </div>
 
                                     <a
-                                        href="{{ route('thresholds.edit', $pond) }}"
+                                        href="{{ route('thresholds.edit', ['pond' => $pond, 'sensorType' => $type]) }}"
                                         class="text-sm text-indigo-600 hover:text-indigo-800 font-semibold"
                                     >
                                         Configure

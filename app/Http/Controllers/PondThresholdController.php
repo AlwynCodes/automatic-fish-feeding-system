@@ -29,13 +29,19 @@ class PondThresholdController extends Controller
         return view('thresholds.index', compact('ponds'));
     }
 
-    public function edit(Request $request, Pond $pond): View
+    public function edit(Request $request, Pond $pond, string $sensorType): View
     {
         $this->authorizePond($pond, $request->user());
 
-        $thresholds = $pond->thresholds;
+        if (!in_array($sensorType, ['dissolved_oxygen', 'water_temperature'], true)) {
+            abort(404);
+        }
 
-        return view('thresholds.edit', compact('pond', 'thresholds'));
+        $threshold = $pond->thresholds()
+            ->where('sensor_type', $sensorType)
+            ->first();
+
+        return view('thresholds.edit', compact('pond', 'threshold', 'sensorType'));
     }
 
     public function update(Request $request, Pond $pond): RedirectResponse
