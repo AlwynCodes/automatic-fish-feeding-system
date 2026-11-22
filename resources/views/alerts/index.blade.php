@@ -302,10 +302,18 @@
                                             {{ $alert->created_at->timezone('Asia/Manila')->format('M d, Y h:i A') }}
                                         </td>
 
-                                        {{-- Role-based actions --}}
-                                        <td class="px-6 py-4 whitespace-nowrap">
+                                       {{-- Role-based actions --}}
+                                            <td class="px-6 py-4 whitespace-nowrap">
 
-                                            @if (auth()->user()->isFarmer() && $alert->status === 'active')
+                                                <div class="flex flex-col items-start gap-2">
+
+                                                    {{-- View alert details --}}
+                                                    <a href="{{ route('alerts.show', $alert) }}"
+                                                    style="background-color: #2563eb; color: white; padding: 7px 12px; border-radius: 5px; font-size: 12px; font-weight: 600;">
+                                                        View Details
+                                                    </a>
+
+                                                    @if (auth()->user()->isFarmer() && $alert->status === 'active')
 
                                                 <form method="POST" action="{{ route('alerts.acknowledge', $alert) }}">
                                                     @csrf
@@ -339,9 +347,10 @@
                                                 <span class="text-sm text-gray-400">
                                                     No action
                                                 </span>
-                                            @endif
+                                                    @endif
 
-                                        </td>
+                                                </div>
+                                            </td>
                                     </tr>
                                 @endforeach
 
