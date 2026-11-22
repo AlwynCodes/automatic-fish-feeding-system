@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\Sensor;
 use App\Models\SensorReading;
+use App\Services\AlertService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -13,7 +14,7 @@ class SimulateSensorReadings extends Command
 
     protected $description = 'Generate simulated readings for active FeedSense sensors';
 
-    public function handle(): int
+    public function handle(AlertService $alertService): int
     {
         $sensors = Sensor::where('status', 'active')
             ->where('is_simulated', true)
@@ -39,8 +40,8 @@ class SimulateSensorReadings extends Command
                 continue;
             }
 
-            DB::transaction(function () use ($sensor, $value, $unit) {
-                SensorReading::create([
+            $reading = DB::transaction(function () use ($sensor, $value, $unit) {
+                $reading = SensorReading::create([
                     'sensor_id' => $sensor->id,
                     'pond_id' => $sensor->pond_id,
                     'value' => $value,
@@ -51,7 +52,12 @@ class SimulateSensorReadings extends Command
                 $sensor->update([
                     'last_reading_at' => now(),
                 ]);
+
+                return $reading;
             });
+
+            // Evaluate the newly saved reading against pond thresholds.
+            $alertService->evaluate($reading);
 
             $this->info(
                 "{$sensor->sensor_code}: {$value} {$unit}"

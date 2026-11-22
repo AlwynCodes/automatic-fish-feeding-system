@@ -39,4 +39,9 @@ class Pond extends Model
     {
         return $this->hasMany(PondThreshold::class);
     }
+
+    public function alerts(): HasMany
+    {
+        return $this->hasMany(Alert::class);
+    }
 }

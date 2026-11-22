@@ -35,13 +35,17 @@ class Sensor extends Model
     }
 
     public function readings(): HasMany
-{
-    return $this->hasMany(SensorReading::class);
-}
-
-public function latestReading(): HasOne
-{
-    return $this->hasOne(SensorReading::class)->latestOfMany('measured_at');
-}
+    {
+        return $this->hasMany(SensorReading::class);
     }
 
+    public function latestReading(): HasOne
+    {
+        return $this->hasOne(SensorReading::class)->latestOfMany('measured_at');
+    }
+
+    public function alerts(): HasMany
+    {
+        return $this->hasMany(Alert::class);
+    }
+}

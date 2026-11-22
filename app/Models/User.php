@@ -42,8 +42,19 @@ class User extends Authenticatable
     {
         return $this->role === 'farmer';
     }
+
     public function ponds(): HasMany
-{
-    return $this->hasMany(Pond::class, 'farmer_id');
-}
+    {
+        return $this->hasMany(Pond::class, 'farmer_id');
+    }
+
+    public function acknowledgedAlerts(): HasMany
+    {
+        return $this->hasMany(Alert::class, 'acknowledged_by');
+    }
+
+    public function resolvedAlerts(): HasMany
+    {
+        return $this->hasMany(Alert::class, 'resolved_by');
+    }
 }

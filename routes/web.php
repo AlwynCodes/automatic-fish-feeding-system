@@ -3,11 +3,12 @@
 
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Farmer\DashboardController as FarmerDashboardController;
-use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\AlertController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PondController;
 use App\Http\Controllers\SensorController;
 use App\Http\Controllers\PondThresholdController;
+use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return redirect()->route('login');
@@ -66,12 +67,13 @@ Route::middleware('auth')->group(function () {
     Route::patch('/ponds/{pond}/deactivate', [PondController::class, 'deactivate'])
         ->name('ponds.deactivate');
 });
+
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/sensors', [SensorController::class, 'index'])
-         ->name('sensors.index');
-         
-     Route::get('/sensors/live-data', [SensorController::class, 'liveData'])
-    ->name('sensors.live-data');
+        ->name('sensors.index');
+
+    Route::get('/sensors/live-data', [SensorController::class, 'liveData'])
+        ->name('sensors.live-data');
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {
@@ -83,6 +85,18 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::put('/ponds/{pond}/thresholds', [PondThresholdController::class, 'update'])
         ->name('thresholds.update');
+});
+
+// Alert management routes
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('/alerts', [AlertController::class, 'index'])
+        ->name('alerts.index');
+
+    Route::post('/alerts/{alert}/acknowledge', [AlertController::class, 'acknowledge'])
+        ->name('alerts.acknowledge');
+
+    Route::post('/alerts/{alert}/resolve', [AlertController::class, 'resolve'])
+        ->name('alerts.resolve');
 });
 
 require __DIR__.'/auth.php';
