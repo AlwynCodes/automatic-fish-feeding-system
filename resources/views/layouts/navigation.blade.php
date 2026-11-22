@@ -25,6 +25,10 @@
         Sensors
     </x-nav-link>
 
+    <x-nav-link :href="route('thresholds.index')" :active="request()->routeIs('thresholds.*')">
+       Thresholds
+    </x-nav-link>
+
 </div>
 
             <!-- Settings Dropdown -->
@@ -87,6 +91,10 @@
 
     <x-responsive-nav-link :href="route('sensors.index')" :active="request()->routeIs('sensors.*')">
         Sensors
+    </x-responsive-nav-link>
+    
+    <x-responsive-nav-link :href="route('thresholds.index')" :active="request()->routeIs('thresholds.*')">
+        Thresholds
     </x-responsive-nav-link>
 
 </div>

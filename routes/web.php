@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PondController;
 use App\Http\Controllers\SensorController;
+use App\Http\Controllers\PondThresholdController;
 
 Route::get('/', function () {
     return redirect()->route('login');
@@ -71,6 +72,17 @@ Route::middleware(['auth', 'verified'])->group(function () {
          
      Route::get('/sensors/live-data', [SensorController::class, 'liveData'])
     ->name('sensors.live-data');
+});
+
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('/thresholds', [PondThresholdController::class, 'index'])
+        ->name('thresholds.index');
+
+    Route::get('/ponds/{pond}/thresholds', [PondThresholdController::class, 'edit'])
+        ->name('thresholds.edit');
+
+    Route::put('/ponds/{pond}/thresholds', [PondThresholdController::class, 'update'])
+        ->name('thresholds.update');
 });
 
 require __DIR__.'/auth.php';

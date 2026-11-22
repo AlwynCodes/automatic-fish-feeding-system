@@ -24,13 +24,19 @@ class Pond extends Model
     {
         return $this->belongsTo(User::class, 'farmer_id');
     }
+
     public function readings(): HasMany
     {
-    return $this->hasMany(SensorReading::class);
-    }   
+        return $this->hasMany(SensorReading::class);
+    }
 
     public function sensors(): HasMany
     {
         return $this->hasMany(Sensor::class);
+    }
+
+    public function thresholds(): HasMany
+    {
+        return $this->hasMany(PondThreshold::class);
     }
 }
