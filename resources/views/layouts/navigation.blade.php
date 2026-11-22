@@ -34,6 +34,17 @@
                         Alerts
                     </x-nav-link>
 
+                   <x-nav-link
+                    :href="route('feeding.index')"
+                    :active="request()->routeIs('feeding.index', 'feeding.records.*', 'feeding.schedules.*')">
+                    Feeding
+                </x-nav-link>
+
+                <x-nav-link
+                    :href="route('feeding.reports.index')"
+                    :active="request()->routeIs('feeding.reports.*')">
+                    Reports
+                </x-nav-link>
                 </div>
             </div>
 
@@ -104,6 +115,18 @@
 
             <x-responsive-nav-link :href="route('alerts.index')" :active="request()->routeIs('alerts.*')">
                 Alerts
+            </x-responsive-nav-link>
+
+           <x-responsive-nav-link
+                :href="route('feeding.index')"
+                :active="request()->routeIs('feeding.index', 'feeding.records.*', 'feeding.schedules.*')">
+                Feeding
+            </x-responsive-nav-link>
+
+            <x-responsive-nav-link
+                :href="route('feeding.reports.index')"
+                :active="request()->routeIs('feeding.reports.*')">
+                Reports
             </x-responsive-nav-link>
 
         </div>
