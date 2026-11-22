@@ -1,15 +1,25 @@
-
 <x-app-layout>
-    <x-slot name="header">
+
+<x-slot name="header">
+    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; width: 100%;">
+
         <div>
-            <h2 class="font-semibold text-xl text-gray-800">
+            <h2 style="font-size: 20px; font-weight: 600; color: #1f2937;">
                 Sensor Monitoring
             </h2>
-            <p class="text-sm text-gray-500 mt-1">
+
+            <p style="font-size: 13px; color: #6b7280; margin-top: 4px;">
                 Monitor the dissolved oxygen and water temperature sensors assigned to your ponds.
             </p>
         </div>
-    </x-slot>
+
+        <a href="{{ route('sensors.reports.index') }}"
+           style="display: inline-flex; align-items: center; justify-content: center; background-color: #2563eb; color: white; padding: 10px 18px; border-radius: 8px; font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap;">
+            Sensor Reports & Analytics
+        </a>
+
+    </div>
+</x-slot>
 
     <div class="py-8">
         <div class="max-w-7xl mx-auto px-6">

@@ -22,9 +22,11 @@
                         Ponds
                     </x-nav-link>
 
-                    <x-nav-link :href="route('sensors.index')" :active="request()->routeIs('sensors.*')">
+                    <x-nav-link :href="route('sensors.index')" :active="request()->routeIs('sensors.index', 'sensors.live-data')">
                         Sensors
                     </x-nav-link>
+
+
 
                     <x-nav-link :href="route('thresholds.index')" :active="request()->routeIs('thresholds.*')">
                         Thresholds
@@ -105,9 +107,11 @@
                 Ponds
             </x-responsive-nav-link>
 
-            <x-responsive-nav-link :href="route('sensors.index')" :active="request()->routeIs('sensors.*')">
+            <x-responsive-nav-link :href="route('sensors.index')" :active="request()->routeIs('sensors.index', 'sensors.live-data')">
                 Sensors
             </x-responsive-nav-link>
+
+
 
             <x-responsive-nav-link :href="route('thresholds.index')" :active="request()->routeIs('thresholds.*')">
                 Thresholds
