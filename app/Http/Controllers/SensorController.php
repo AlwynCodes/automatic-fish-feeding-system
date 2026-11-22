@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 use Illuminate\Validation\Rule;
+use App\Services\AuditLogService;
 
 class SensorController extends Controller
 {
@@ -97,7 +98,24 @@ public function index(Request $request): View
         $pond = Pond::findOrFail($data['pond_id']);
         $this->authorizePond($pond, $request->user());
 
-        Sensor::create($data);
+        $sensor = Sensor::create($data);
+
+        app(AuditLogService::class)->log(
+            'Created',
+            'Sensors',
+            "Registered sensor '{$sensor->sensor_code}' for pond '{$pond->pond_name}'.",
+            $sensor,
+            null,
+            $sensor->only([
+                'pond_id',
+                'sensor_code',
+                'sensor_type',
+                'status',
+                'is_simulated',
+                'installed_at',
+                'description',
+            ])
+        );
 
         return redirect()
             ->route('sensors.index')
@@ -147,7 +165,36 @@ public function index(Request $request): View
         $pond = Pond::findOrFail($data['pond_id']);
         $this->authorizePond($pond, $request->user());
 
+        $oldValues = $sensor->only([
+            'pond_id',
+            'sensor_code',
+            'sensor_type',
+            'status',
+            'is_simulated',
+            'installed_at',
+            'description',
+        ]);
+
         $sensor->update($data);
+
+        $newValues = $sensor->only([
+            'pond_id',
+            'sensor_code',
+            'sensor_type',
+            'status',
+            'is_simulated',
+            'installed_at',
+            'description',
+        ]);
+
+        app(AuditLogService::class)->log(
+            'Updated',
+            'Sensors',
+            "Updated sensor '{$sensor->sensor_code}'.",
+            $sensor,
+            $oldValues,
+            $newValues
+        );
 
         return redirect()
             ->route('sensors.index')
@@ -196,14 +243,27 @@ public function index(Request $request): View
 
 
 
-    public function deactivate(Request $request, string $sensor): RedirectResponse
-    {
-        $sensor = $this->findSensor($sensor, $request->user());
+        public function deactivate(Request $request, string $sensor): RedirectResponse
+        {
+            $sensor = $this->findSensor($sensor, $request->user());
 
-        $sensor->update(['status' => 'inactive']);
+            $oldValues = [
+                'status' => $sensor->status,
+            ];
 
-        return redirect()
-            ->route('sensors.index')
-            ->with('success', 'Sensor deactivated successfully.');
-    }
+            $sensor->update(['status' => 'inactive']);
+
+            app(AuditLogService::class)->log(
+                'Deactivated',
+                'Sensors',
+                "Deactivated sensor '{$sensor->sensor_code}'.",
+                $sensor,
+                $oldValues,
+                ['status' => 'inactive']
+            );
+
+            return redirect()
+                ->route('sensors.index')
+                ->with('success', 'Sensor deactivated successfully.');
+        }
 }
