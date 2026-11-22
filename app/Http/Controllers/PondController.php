@@ -10,6 +10,7 @@ use Illuminate\View\View;
 use Illuminate\Http\RedirectResponse;
 use App\Models\Sensor;
 use Illuminate\Support\Facades\DB;
+use App\Services\AuditLogService;
 
 class PondController extends Controller
 {
@@ -105,7 +106,26 @@ class PondController extends Controller
                 'status' => 'active',
                 'is_simulated' => true,
                 'description' => $sensor['description'],
+
+                
             ]);
+
+            app(AuditLogService::class)->log(
+            action: 'created',
+            module: 'Ponds',
+            description: "Registered pond '{$pond->pond_name}' and automatically assigned two sensors.",
+            subject: $pond,
+            newValues: $pond->only([
+                'farmer_id',
+                'pond_name',
+                'location',
+                'fish_species',
+                'size',
+                'size_unit',
+                'stocking_capacity',
+                'status',
+            ])
+        );
         }
     });
 
@@ -170,7 +190,36 @@ class PondController extends Controller
 
         $validated['farmer_id'] = $farmerId;
 
-        $pond->update($validated);
+        $oldValues = $pond->only([
+        'farmer_id',
+        'pond_name',
+        'location',
+        'fish_species',
+        'size',
+        'size_unit',
+        'stocking_capacity',
+        'status',
+    ]);
+
+    $pond->update($validated);
+
+    app(AuditLogService::class)->log(
+        action: 'updated',
+        module: 'Ponds',
+        description: "Updated pond '{$pond->pond_name}'.",
+        subject: $pond,
+        oldValues: $oldValues,
+        newValues: $pond->only([
+            'farmer_id',
+            'pond_name',
+            'location',
+            'fish_species',
+            'size',
+            'size_unit',
+            'stocking_capacity',
+            'status',
+        ])
+    );
 
         return redirect()->route('ponds.index')
             ->with('success', 'Pond updated successfully.');
@@ -180,7 +229,18 @@ class PondController extends Controller
     {
         $this->authorizePond($request, $pond);
 
+        $oldValues = ['status' => $pond->status];
+
         $pond->update(['status' => 'inactive']);
+
+        app(AuditLogService::class)->log(
+            action: 'deactivated',
+            module: 'Ponds',
+            description: "Deactivated pond '{$pond->pond_name}'.",
+            subject: $pond,
+            oldValues: $oldValues,
+            newValues: ['status' => 'inactive']
+        );
 
         return redirect()->route('ponds.index')
             ->with('success', 'Pond deactivated successfully.');
