@@ -1,17 +1,19 @@
 
 <x-app-layout>
-    <x-slot name="header">
-        <div class="flex justify-between items-center">
-            <h2 class="font-semibold text-xl text-gray-800">
-                Pond Management
-            </h2>
+    
+<x-slot name="header">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; width: 100%;">
+        <h2 style="font-size: 20px; font-weight: 600; color: #1f2937;">
+            Pond Management
+        </h2>
 
-            <a href="{{ route('ponds.create') }}"
-               class="bg-blue-600 text-white px-4 py-2 rounded">
-                + Register Pond
-            </a>
-        </div>
-    </x-slot>
+        <a href="{{ route('ponds.create') }}"
+           style="display: inline-flex; align-items: center; justify-content: center; background-color: #2563eb; color: white; padding: 10px 18px; border-radius: 8px; font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap;">
+            + Register Pond
+        </a>
+    </div>
+</x-slot>
+
 
     <div class="py-8">
         <div class="max-w-7xl mx-auto px-6">
