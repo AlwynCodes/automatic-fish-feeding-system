@@ -44,4 +44,14 @@ class Pond extends Model
     {
         return $this->hasMany(Alert::class);
     }
+
+    public function feedingSchedules(): HasMany
+    {
+        return $this->hasMany(FeedingSchedule::class);
+    }
+
+    public function feedingRecords(): HasMany
+    {
+        return $this->hasMany(FeedingRecord::class);
+    }
 }

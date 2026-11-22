@@ -57,4 +57,9 @@ class User extends Authenticatable
     {
         return $this->hasMany(Alert::class, 'resolved_by');
     }
+
+    public function feedingRecords(): HasMany
+    {
+        return $this->hasMany(FeedingRecord::class, 'recorded_by');
+    }
 }
