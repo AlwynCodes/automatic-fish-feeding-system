@@ -9,6 +9,7 @@ use App\Http\Controllers\PondController;
 use App\Http\Controllers\SensorController;
 use App\Http\Controllers\PondThresholdController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\FeedingController;
 
 Route::get('/', function () {
     return redirect()->route('login');
@@ -100,7 +101,33 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::post('/alerts/{alert}/resolve', [AlertController::class, 'resolve'])
         ->name('alerts.resolve');
+    // Feeding Management
+    Route::get('/feeding', [FeedingController::class, 'index'])
+        ->name('feeding.index');
+
+    Route::get('/feeding/schedules/create', [FeedingController::class, 'createSchedule'])
+        ->name('feeding.schedules.create');
+
+    Route::post('/feeding/schedules', [FeedingController::class, 'storeSchedule'])
+        ->name('feeding.schedules.store');
+
+    Route::get('/feeding/schedules/{schedule}/edit', [FeedingController::class, 'editSchedule'])
+        ->name('feeding.schedules.edit');
+
+    Route::put('/feeding/schedules/{schedule}', [FeedingController::class, 'updateSchedule'])
+        ->name('feeding.schedules.update');
+
+    Route::delete('/feeding/schedules/{schedule}', [FeedingController::class, 'destroySchedule'])
+        ->name('feeding.schedules.destroy');
+
+    Route::get('/feeding/records/create', [FeedingController::class, 'createRecord'])
+        ->name('feeding.records.create');
+
+    Route::post('/feeding/records', [FeedingController::class, 'storeRecord'])
+        ->name('feeding.records.store');    
         
 });
+
+
 
 require __DIR__.'/auth.php';
