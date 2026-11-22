@@ -110,7 +110,39 @@ class AlertController extends Controller
             'ponds',
             'filters',
             'stats'
+
+            
         ));
+        
+    }
+
+        /**
+     * Display the full details of a specific alert.
+     */
+    public function show(Request $request, Alert $alert)
+    {
+        $user = $request->user();
+
+        // Farmers can only view alerts from their own ponds.
+        if ($user->isFarmer()) {
+            abort_unless(
+                $alert->pond()->where('farmer_id', $user->id)->exists(),
+                403
+            );
+        } elseif (!$user->isAdmin()) {
+            abort(403);
+        }
+
+        // Load related information for the details page.
+        $alert->load([
+            'pond',
+            'sensor',
+            'sensorReading',
+            'acknowledgedBy',
+            'resolvedBy',
+        ]);
+
+        return view('alerts.show', compact('alert'));
     }
 
     /**
