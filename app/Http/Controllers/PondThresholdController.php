@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Pond;
 use App\Models\PondThreshold;
+use App\Services\AuditLogService;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
@@ -62,7 +63,25 @@ class PondThresholdController extends Controller
 
         $this->validateThresholdOrder($data);
 
-        PondThreshold::updateOrCreate(
+        // Check whether threshold settings already exist.
+        $existingThreshold = PondThreshold::where('pond_id', $pond->id)
+            ->where('sensor_type', $data['sensor_type'])
+            ->first();
+
+        // Capture previous values.
+        $oldValues = $existingThreshold
+            ? $existingThreshold->only([
+                'sensor_type',
+                'warning_min',
+                'warning_max',
+                'critical_min',
+                'critical_max',
+                'is_active',
+            ])
+            : null;
+
+        // Save threshold settings.
+        $threshold = PondThreshold::updateOrCreate(
             [
                 'pond_id' => $pond->id,
                 'sensor_type' => $data['sensor_type'],
@@ -74,6 +93,26 @@ class PondThresholdController extends Controller
                 'critical_max' => $data['critical_max'],
                 'is_active' => $data['is_active'],
             ]
+        );
+
+        // Capture new values.
+        $newValues = $threshold->only([
+            'sensor_type',
+            'warning_min',
+            'warning_max',
+            'critical_min',
+            'critical_max',
+            'is_active',
+        ]);
+
+        // Record the activity.
+        app(AuditLogService::class)->log(
+            $existingThreshold ? 'updated' : 'created',
+            'Thresholds',
+            "Updated {$data['sensor_type']} thresholds for pond '{$pond->pond_name}'.",
+            $threshold,
+            $oldValues,
+            $newValues
         );
 
         return redirect()
