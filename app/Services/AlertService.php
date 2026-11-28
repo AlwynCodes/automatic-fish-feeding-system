@@ -92,15 +92,15 @@ class AlertService
             ->latest()
             ->first();
 
-        // Resolve only after the reading has safely recovered.
+        // Resolve only after two consecutive safely recovered readings.
         if ($severity === null) {
             if (!$openAlert) {
                 return;
             }
 
-            if (!$this->hasRecovered(
+            if (!$this->hasConsecutiveRecoveredReadings(
+                $sensor->id,
                 $sensor->sensor_type,
-                $value,
                 $threshold
             )) {
                 return;
@@ -121,7 +121,7 @@ class AlertService
             app(AuditLogService::class)->log(
                 'auto_resolved',
                 'Alerts',
-                "Alert #{$openAlert->id} for pond '{$pond->pond_name}' was automatically resolved after the sensor reading safely recovered.",
+                "Alert #{$openAlert->id} for pond '{$pond->pond_name}' was automatically resolved after two consecutive recovered readings.",
                 $openAlert,
                 $oldValues,
                 [
@@ -202,6 +202,37 @@ class AlertService
                 new PondAlertNotification($alert)
             );
         }
+    }
+
+    /**
+     * Require two consecutive recovered readings before resolving.
+     */
+    private function hasConsecutiveRecoveredReadings(
+        int $sensorId,
+        string $sensorType,
+        $threshold
+    ): bool {
+        $readings = SensorReading::where('sensor_id', $sensorId)
+            ->orderByDesc('measured_at')
+            ->orderByDesc('id')
+            ->take(2)
+            ->get();
+
+        if ($readings->count() < 2) {
+            return false;
+        }
+
+        foreach ($readings as $reading) {
+            if (!$this->hasRecovered(
+                $sensorType,
+                (float) $reading->value,
+                $threshold
+            )) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
