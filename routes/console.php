@@ -5,18 +5,21 @@ use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 
-// Get the configured sensor simulation interval.
-$simulationInterval = (int) SystemSetting::getValue(
-    'simulation_interval',
-    '1'
-);
-
-// Keep the interval within the allowed range.
-$simulationInterval = max(1, min(60, $simulationInterval));
-
-// Schedule sensor simulation using the administrator's setting.
+// Check the configured interval when the scheduler evaluates the task.
 Schedule::command('sensors:simulate')
-    ->cron("*/{$simulationInterval} * * * *");
+    ->everyMinute()
+    ->when(function (): bool {
+        $simulationInterval = (int) SystemSetting::getValue(
+            'simulation_interval',
+            '1'
+        );
+
+        // Keep the interval within the allowed range.
+        $simulationInterval = max(1, min(60, $simulationInterval));
+
+        // Run only when the current minute matches the interval.
+        return now()->minute % $simulationInterval === 0;
+    });
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());

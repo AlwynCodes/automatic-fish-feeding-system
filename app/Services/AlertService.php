@@ -1,5 +1,4 @@
 <?php
-
 namespace App\Services;
 
 use App\Models\Alert;
@@ -7,6 +6,7 @@ use App\Models\SensorReading;
 use App\Models\SystemSetting;
 use App\Models\User;
 use App\Notifications\PondAlertNotification;
+use Illuminate\Support\Collection;
 
 class AlertService
 {
@@ -92,15 +92,14 @@ class AlertService
             ->latest()
             ->first();
 
-        // Resolve only after two consecutive safely recovered readings.
+        // Resolve only after two consecutive recovered readings.
         if ($severity === null) {
             if (!$openAlert) {
                 return;
             }
 
             if (!$this->hasConsecutiveRecoveredReadings(
-                $sensor->id,
-                $sensor->sensor_type,
+                $reading,
                 $threshold
             )) {
                 return;
@@ -205,18 +204,38 @@ class AlertService
     }
 
     /**
-     * Require two consecutive recovered readings before resolving.
+     * Require two consecutive recovered readings.
+     * Include the current reading even if it is not persisted.
      */
     private function hasConsecutiveRecoveredReadings(
-        int $sensorId,
-        string $sensorType,
+        SensorReading $currentReading,
         $threshold
     ): bool {
-        $readings = SensorReading::where('sensor_id', $sensorId)
-            ->orderByDesc('measured_at')
-            ->orderByDesc('id')
-            ->take(2)
-            ->get();
+        $query = SensorReading::where(
+            'sensor_id',
+            $currentReading->sensor_id
+        );
+
+        // If the current reading is already saved, avoid counting it twice.
+        if ($currentReading->exists) {
+            $readings = $query
+                ->orderByDesc('measured_at')
+                ->orderByDesc('id')
+                ->take(2)
+                ->get();
+        } else {
+            // Otherwise, combine it with the latest persisted reading.
+            $previousReading = $query
+                ->orderByDesc('measured_at')
+                ->orderByDesc('id')
+                ->first();
+
+            $readings = collect([$currentReading]);
+
+            if ($previousReading) {
+                $readings->push($previousReading);
+            }
+        }
 
         if ($readings->count() < 2) {
             return false;
@@ -224,7 +243,7 @@ class AlertService
 
         foreach ($readings as $reading) {
             if (!$this->hasRecovered(
-                $sensorType,
+                $currentReading->sensor->sensor_type,
                 (float) $reading->value,
                 $threshold
             )) {
