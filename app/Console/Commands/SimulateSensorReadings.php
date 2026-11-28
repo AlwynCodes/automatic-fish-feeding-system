@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\Sensor;
 use App\Models\SensorReading;
+use App\Models\SystemSetting;
 use App\Services\AlertService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -16,6 +17,18 @@ class SimulateSensorReadings extends Command
 
     public function handle(AlertService $alertService): int
     {
+        // Check whether sensor simulation is enabled.
+        $simulationEnabled = SystemSetting::getValue(
+            'sensor_simulation_enabled',
+            '1'
+        );
+
+        if ($simulationEnabled !== '1') {
+            $this->warn('Sensor simulation is currently disabled in System Settings.');
+
+            return self::SUCCESS;
+        }
+
         $sensors = Sensor::where('status', 'active')
             ->where('is_simulated', true)
             ->get();

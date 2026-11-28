@@ -1,4 +1,4 @@
-<?php
+    <?php
 
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Farmer\DashboardController as FarmerDashboardController;
@@ -11,6 +11,7 @@ use App\Http\Controllers\FeedingController;
 use App\Http\Controllers\FeedingReportController;
 use App\Http\Controllers\SensorReportController;
 use App\Http\Controllers\Admin\AuditLogController;
+use App\Http\Controllers\Admin\SystemSettingController;
 use App\Http\Controllers\NotificationController;
 use Illuminate\Support\Facades\Route;
 
@@ -145,10 +146,19 @@ Route::middleware('auth')->group(function () {
         ->name('ponds.deactivate');
 });
 
-// Administrator Audit Logs
+// Administrator Management
 Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
+
+    // Audit Logs
     Route::get('/admin/audit-logs', [AuditLogController::class, 'index'])
         ->name('admin.audit-logs.index');
+
+    // System Settings
+    Route::get('/admin/settings', [SystemSettingController::class, 'index'])
+        ->name('admin.settings.index');
+
+    Route::put('/admin/settings', [SystemSettingController::class, 'update'])
+        ->name('admin.settings.update');
 });
 
 require __DIR__.'/auth.php';

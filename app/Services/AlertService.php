@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Alert;
 use App\Models\SensorReading;
+use App\Models\SystemSetting;
 use App\Models\User;
 use App\Notifications\PondAlertNotification;
 
@@ -161,8 +162,9 @@ class AlertService
 
             $openAlert->update($alertData);
 
-            // Notify the farmer only when severity escalates.
-            if ($wasEscalated) {
+            // Notify the farmer only when severity escalates
+            // and critical notifications are enabled.
+            if ($wasEscalated && $this->notificationsEnabled('critical')) {
                 $farmer = User::find($pond->farmer_id);
 
                 $farmer?->notify(
@@ -178,11 +180,25 @@ class AlertService
             'status' => 'active',
         ]));
 
-        // Notify the farmer who owns the affected pond.
-        $farmer = User::find($pond->farmer_id);
+        // Notify the farmer only if this alert severity is enabled.
+        if ($this->notificationsEnabled($severity)) {
+            $farmer = User::find($pond->farmer_id);
 
-        $farmer?->notify(
-            new PondAlertNotification($alert)
-        );
+            $farmer?->notify(
+                new PondAlertNotification($alert)
+            );
+        }
+    }
+
+    /**
+     * Check whether notifications are enabled for a severity.
+     */
+    private function notificationsEnabled(string $severity): bool
+    {
+        $settingKey = $severity === 'critical'
+            ? 'critical_notifications'
+            : 'warning_notifications';
+
+        return SystemSetting::getValue($settingKey, '1') === '1';
     }
 }
