@@ -33,6 +33,7 @@ class AlertService
         $thresholdValue = null;
         $condition = null;
 
+        // Evaluate dissolved oxygen.
         if ($sensor->sensor_type === 'dissolved_oxygen') {
             if (
                 $threshold->critical_min !== null &&
@@ -51,6 +52,7 @@ class AlertService
             }
         }
 
+        // Evaluate water temperature.
         if ($sensor->sensor_type === 'water_temperature') {
             if (
                 $threshold->critical_min !== null &&
@@ -83,40 +85,51 @@ class AlertService
             }
         }
 
+        // Find an existing unresolved alert for this sensor.
         $openAlert = Alert::where('sensor_id', $sensor->id)
             ->where('sensor_type', $sensor->sensor_type)
             ->whereIn('status', ['active', 'acknowledged'])
             ->latest()
             ->first();
 
-        // Automatically resolve alerts when readings return to normal.
+        // Resolve only after the reading has safely recovered.
         if ($severity === null) {
-            if ($openAlert) {
-                $oldValues = [
+            if (!$openAlert) {
+                return;
+            }
+
+            if (!$this->hasRecovered(
+                $sensor->sensor_type,
+                $value,
+                $threshold
+            )) {
+                return;
+            }
+
+            $oldValues = [
+                'status' => $openAlert->status,
+                'resolved_by' => $openAlert->resolved_by,
+                'resolved_at' => $openAlert->resolved_at,
+            ];
+
+            $openAlert->update([
+                'status' => 'resolved',
+                'resolved_at' => now(),
+                'resolved_by' => null,
+            ]);
+
+            app(AuditLogService::class)->log(
+                'auto_resolved',
+                'Alerts',
+                "Alert #{$openAlert->id} for pond '{$pond->pond_name}' was automatically resolved after the sensor reading safely recovered.",
+                $openAlert,
+                $oldValues,
+                [
                     'status' => $openAlert->status,
                     'resolved_by' => $openAlert->resolved_by,
                     'resolved_at' => $openAlert->resolved_at,
-                ];
-
-                $openAlert->update([
-                    'status' => 'resolved',
-                    'resolved_at' => now(),
-                    'resolved_by' => null,
-                ]);
-
-                app(AuditLogService::class)->log(
-                    'auto_resolved',
-                    'Alerts',
-                    "Alert #{$openAlert->id} for pond '{$pond->pond_name}' was automatically resolved because the sensor reading returned to normal.",
-                    $openAlert,
-                    $oldValues,
-                    [
-                        'status' => $openAlert->status,
-                        'resolved_by' => $openAlert->resolved_by,
-                        'resolved_at' => $openAlert->resolved_at,
-                    ]
-                );
-            }
+                ]
+            );
 
             return;
         }
@@ -146,7 +159,7 @@ class AlertService
             'threshold_value' => $thresholdValue,
         ];
 
-        // Update an existing alert.
+        // Update an existing unresolved alert.
         if ($openAlert) {
             $wasEscalated = $openAlert->severity !== 'critical'
                 && $severity === 'critical';
@@ -162,9 +175,11 @@ class AlertService
 
             $openAlert->update($alertData);
 
-            // Notify the farmer only when severity escalates
-            // and critical notifications are enabled.
-            if ($wasEscalated && $this->notificationsEnabled('critical')) {
+            // Notify only when severity escalates to critical.
+            if (
+                $wasEscalated &&
+                $this->notificationsEnabled('critical')
+            ) {
                 $farmer = User::find($pond->farmer_id);
 
                 $farmer?->notify(
@@ -175,12 +190,11 @@ class AlertService
             return;
         }
 
-        // Create a new alert.
+        // Create a new alert when no unresolved alert exists.
         $alert = Alert::create(array_merge($alertData, [
             'status' => 'active',
         ]));
 
-        // Notify the farmer only if this alert severity is enabled.
         if ($this->notificationsEnabled($severity)) {
             $farmer = User::find($pond->farmer_id);
 
@@ -188,6 +202,48 @@ class AlertService
                 new PondAlertNotification($alert)
             );
         }
+    }
+
+    /**
+     * Determine whether a reading has safely recovered.
+     */
+    private function hasRecovered(
+        string $sensorType,
+        float $value,
+        $threshold
+    ): bool {
+        $recoveryMargin = 0.30;
+
+        if ($sensorType === 'dissolved_oxygen') {
+            $minimum = $threshold->warning_min
+                ?? $threshold->critical_min;
+
+            if ($minimum === null) {
+                return true;
+            }
+
+            return $value > ((float) $minimum + $recoveryMargin);
+        }
+
+        if ($sensorType === 'water_temperature') {
+            $recoveryMargin = 0.50;
+
+            $minimum = $threshold->warning_min
+                ?? $threshold->critical_min;
+
+            $maximum = $threshold->warning_max
+                ?? $threshold->critical_max;
+
+            $aboveMinimum = $minimum === null
+                || $value > ((float) $minimum + $recoveryMargin);
+
+            $belowMaximum = $maximum === null
+                || $value < ((float) $maximum - $recoveryMargin);
+
+            return $aboveMinimum && $belowMaximum;
+        }
+
+        return true;
     }
 
     /**
