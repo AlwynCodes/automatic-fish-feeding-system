@@ -4,7 +4,8 @@ namespace App\Services;
 
 use App\Models\Alert;
 use App\Models\SensorReading;
-use App\Services\AuditLogService;
+use App\Models\User;
+use App\Notifications\PondAlertNotification;
 
 class AlertService
 {
@@ -87,24 +88,21 @@ class AlertService
             ->latest()
             ->first();
 
-            if ($severity === null) {
-             if ($openAlert) {
-
-                // Capture the previous alert status.
+        // Automatically resolve alerts when readings return to normal.
+        if ($severity === null) {
+            if ($openAlert) {
                 $oldValues = [
                     'status' => $openAlert->status,
                     'resolved_by' => $openAlert->resolved_by,
                     'resolved_at' => $openAlert->resolved_at,
                 ];
 
-                // Automatically resolve the alert.
                 $openAlert->update([
                     'status' => 'resolved',
                     'resolved_at' => now(),
                     'resolved_by' => null,
                 ]);
 
-                // Record automatic resolution in the audit logs.
                 app(AuditLogService::class)->log(
                     'auto_resolved',
                     'Alerts',
@@ -147,6 +145,7 @@ class AlertService
             'threshold_value' => $thresholdValue,
         ];
 
+        // Update an existing alert.
         if ($openAlert) {
             $wasEscalated = $openAlert->severity !== 'critical'
                 && $severity === 'critical';
@@ -162,11 +161,28 @@ class AlertService
 
             $openAlert->update($alertData);
 
+            // Notify the farmer only when severity escalates.
+            if ($wasEscalated) {
+                $farmer = User::find($pond->farmer_id);
+
+                $farmer?->notify(
+                    new PondAlertNotification($openAlert->fresh())
+                );
+            }
+
             return;
         }
 
-        Alert::create(array_merge($alertData, [
+        // Create a new alert.
+        $alert = Alert::create(array_merge($alertData, [
             'status' => 'active',
         ]));
+
+        // Notify the farmer who owns the affected pond.
+        $farmer = User::find($pond->farmer_id);
+
+        $farmer?->notify(
+            new PondAlertNotification($alert)
+        );
     }
 }

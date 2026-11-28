@@ -1,4 +1,3 @@
-
 <?php
 
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
@@ -8,11 +7,12 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PondController;
 use App\Http\Controllers\SensorController;
 use App\Http\Controllers\PondThresholdController;
-use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\FeedingController;
 use App\Http\Controllers\FeedingReportController;
 use App\Http\Controllers\SensorReportController;
 use App\Http\Controllers\Admin\AuditLogController;
+use App\Http\Controllers\NotificationController;
+use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return redirect()->route('login');
@@ -36,51 +36,24 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->name('farmer.dashboard');
     });
 
-});
+    // Notification Management
+    Route::get('/notifications', [NotificationController::class, 'index'])
+        ->name('notifications.index');
 
-Route::middleware('auth')->group(function () {
-    Route::get('/profile', [ProfileController::class, 'edit'])
-        ->name('profile.edit');
+    Route::patch('/notifications/read-all', [NotificationController::class, 'markAllAsRead'])
+        ->name('notifications.read-all');
 
-    Route::patch('/profile', [ProfileController::class, 'update'])
-        ->name('profile.update');
+    Route::patch('/notifications/{notification}/read', [NotificationController::class, 'markAsRead'])
+        ->name('notifications.read');
 
-    Route::delete('/profile', [ProfileController::class, 'destroy'])
-        ->name('profile.destroy');
-});
-
-Route::middleware('auth')->group(function () {
-    Route::get('/ponds', [PondController::class, 'index'])
-        ->name('ponds.index');
-
-    Route::get('/ponds/create', [PondController::class, 'create'])
-        ->name('ponds.create');
-
-    Route::post('/ponds', [PondController::class, 'store'])
-        ->name('ponds.store');
-
-    Route::get('/ponds/{pond}', [PondController::class, 'show'])
-        ->name('ponds.show');
-
-    Route::get('/ponds/{pond}/edit', [PondController::class, 'edit'])
-        ->name('ponds.edit');
-
-    Route::put('/ponds/{pond}', [PondController::class, 'update'])
-        ->name('ponds.update');
-
-    Route::patch('/ponds/{pond}/deactivate', [PondController::class, 'deactivate'])
-        ->name('ponds.deactivate');
-});
-
-Route::middleware(['auth', 'verified'])->group(function () {
+    // Sensor Monitoring
     Route::get('/sensors', [SensorController::class, 'index'])
         ->name('sensors.index');
 
     Route::get('/sensors/live-data', [SensorController::class, 'liveData'])
         ->name('sensors.live-data');
-});
 
-Route::middleware(['auth', 'verified'])->group(function () {
+    // Threshold Management
     Route::get('/thresholds', [PondThresholdController::class, 'index'])
         ->name('thresholds.index');
 
@@ -89,10 +62,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::put('/ponds/{pond}/thresholds', [PondThresholdController::class, 'update'])
         ->name('thresholds.update');
-});
 
-// Alert management routes
-Route::middleware(['auth', 'verified'])->group(function () {
+    // Alert Management
     Route::get('/alerts', [AlertController::class, 'index'])
         ->name('alerts.index');
 
@@ -104,6 +75,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::post('/alerts/{alert}/resolve', [AlertController::class, 'resolve'])
         ->name('alerts.resolve');
+
     // Feeding Management
     Route::get('/feeding', [FeedingController::class, 'index'])
         ->name('feeding.index');
@@ -128,14 +100,49 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::post('/feeding/records', [FeedingController::class, 'storeRecord'])
         ->name('feeding.records.store');
-        
+
     Route::get('/feeding/reports', [FeedingReportController::class, 'index'])
-    ->name('feeding.reports.index');
+        ->name('feeding.reports.index');
 
     // Sensor Reports & Analytics
     Route::get('/sensors/reports', [SensorReportController::class, 'index'])
         ->name('sensors.reports.index');
-        
+});
+
+// Profile Management
+Route::middleware('auth')->group(function () {
+    Route::get('/profile', [ProfileController::class, 'edit'])
+        ->name('profile.edit');
+
+    Route::patch('/profile', [ProfileController::class, 'update'])
+        ->name('profile.update');
+
+    Route::delete('/profile', [ProfileController::class, 'destroy'])
+        ->name('profile.destroy');
+});
+
+// Pond Management
+Route::middleware('auth')->group(function () {
+    Route::get('/ponds', [PondController::class, 'index'])
+        ->name('ponds.index');
+
+    Route::get('/ponds/create', [PondController::class, 'create'])
+        ->name('ponds.create');
+
+    Route::post('/ponds', [PondController::class, 'store'])
+        ->name('ponds.store');
+
+    Route::get('/ponds/{pond}', [PondController::class, 'show'])
+        ->name('ponds.show');
+
+    Route::get('/ponds/{pond}/edit', [PondController::class, 'edit'])
+        ->name('ponds.edit');
+
+    Route::put('/ponds/{pond}', [PondController::class, 'update'])
+        ->name('ponds.update');
+
+    Route::patch('/ponds/{pond}/deactivate', [PondController::class, 'deactivate'])
+        ->name('ponds.deactivate');
 });
 
 // Administrator Audit Logs
