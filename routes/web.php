@@ -12,6 +12,7 @@ use App\Http\Controllers\FeedingReportController;
 use App\Http\Controllers\SensorReportController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\SystemSettingController;
+use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\NotificationController;
 use Illuminate\Support\Facades\Route;
 
@@ -159,6 +160,25 @@ Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
 
     Route::put('/admin/settings', [SystemSettingController::class, 'update'])
         ->name('admin.settings.update');
+
+        // User Management
+    Route::get('/admin/users', [UserController::class, 'index'])
+        ->name('admin.users.index');
+
+    Route::get('/admin/users/create', [UserController::class, 'create'])
+        ->name('admin.users.create');
+
+    Route::post('/admin/users', [UserController::class, 'store'])
+        ->name('admin.users.store');
+
+    Route::get('/admin/users/{user}/edit', [UserController::class, 'edit'])
+        ->name('admin.users.edit');
+
+    Route::put('/admin/users/{user}', [UserController::class, 'update'])
+        ->name('admin.users.update');
+
+    Route::patch('/admin/users/{user}/toggle-status', [UserController::class, 'toggleStatus'])
+        ->name('admin.users.toggle-status');
 });
 
 require __DIR__.'/auth.php';
