@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Alert;
 use App\Models\Pond;
+use App\Services\AuditLogService;   
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -148,9 +149,12 @@ class AlertController extends Controller
     /**
      * Allow farmers to acknowledge alerts from their own ponds.
      */
+    /**
+ * Allow farmers to acknowledge alerts from their own ponds.
+ */
     public function acknowledge(Request $request, Alert $alert)
     {
-        $user = $request->user();
+        $user = $request->user();   
 
         abort_unless($user->isFarmer(), 403);
 
@@ -166,19 +170,40 @@ class AlertController extends Controller
             );
         }
 
+        // Capture the previous alert status.
+        $oldValues = [
+            'status' => $alert->status,
+            'acknowledged_by' => $alert->acknowledged_by,
+            'acknowledged_at' => $alert->acknowledged_at,
+        ];
+
+        // Update the alert.
         $alert->update([
             'status' => 'acknowledged',
             'acknowledged_by' => $user->id,
             'acknowledged_at' => now(),
         ]);
 
+        // Record the action in the audit logs.
+        app(AuditLogService::class)->log(
+            'acknowledged',
+            'Alerts',
+            "Alert #{$alert->id} for pond '{$alert->pond->pond_name}' was acknowledged by {$user->name}.",
+            $alert,
+            $oldValues,
+            [
+                'status' => $alert->status,
+                'acknowledged_by' => $alert->acknowledged_by,
+                'acknowledged_at' => $alert->acknowledged_at,
+            ]
+        );
+
         return redirect()->route('alerts.index')
             ->with('success', 'Alert acknowledged successfully.');
     }
-
     /**
-     * Allow administrators to resolve alerts.
-     */
+ * Allow administrators to resolve alerts.
+ */
     public function resolve(Request $request, Alert $alert)
     {
         $user = $request->user();
@@ -192,11 +217,33 @@ class AlertController extends Controller
             );
         }
 
+        // Capture the previous alert status.
+        $oldValues = [
+            'status' => $alert->status,
+            'resolved_by' => $alert->resolved_by,
+            'resolved_at' => $alert->resolved_at,
+        ];
+
+        // Update the alert.
         $alert->update([
             'status' => 'resolved',
             'resolved_by' => $user->id,
             'resolved_at' => now(),
         ]);
+
+        // Record the action in the audit logs.
+        app(AuditLogService::class)->log(
+            'resolved',
+            'Alerts',
+            "Alert #{$alert->id} for pond '{$alert->pond->pond_name}' was resolved by {$user->name}.",
+            $alert,
+            $oldValues,
+            [
+                'status' => $alert->status,
+                'resolved_by' => $alert->resolved_by,
+                'resolved_at' => $alert->resolved_at,
+            ]
+        );
 
         return redirect()->route('alerts.index')
             ->with('success', 'Alert resolved successfully.');

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Alert;
 use App\Models\SensorReading;
+use App\Services\AuditLogService;
 
 class AlertService
 {
@@ -86,13 +87,36 @@ class AlertService
             ->latest()
             ->first();
 
-        if ($severity === null) {
-            if ($openAlert) {
+            if ($severity === null) {
+             if ($openAlert) {
+
+                // Capture the previous alert status.
+                $oldValues = [
+                    'status' => $openAlert->status,
+                    'resolved_by' => $openAlert->resolved_by,
+                    'resolved_at' => $openAlert->resolved_at,
+                ];
+
+                // Automatically resolve the alert.
                 $openAlert->update([
                     'status' => 'resolved',
                     'resolved_at' => now(),
                     'resolved_by' => null,
                 ]);
+
+                // Record automatic resolution in the audit logs.
+                app(AuditLogService::class)->log(
+                    'auto_resolved',
+                    'Alerts',
+                    "Alert #{$openAlert->id} for pond '{$pond->pond_name}' was automatically resolved because the sensor reading returned to normal.",
+                    $openAlert,
+                    $oldValues,
+                    [
+                        'status' => $openAlert->status,
+                        'resolved_by' => $openAlert->resolved_by,
+                        'resolved_at' => $openAlert->resolved_at,
+                    ]
+                );
             }
 
             return;
