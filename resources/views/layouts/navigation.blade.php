@@ -33,6 +33,14 @@
                     </x-nav-link>
                     @endif
 
+                    @if(Auth::user()->isAdmin())
+                        <x-nav-link
+                            :href="route('admin.audit-logs.index')"
+                            :active="request()->routeIs('admin.audit-logs.*')">
+                            Audit Logs
+                        </x-nav-link>
+                    @endif
+
                     <x-nav-link :href="route('ponds.index')" :active="request()->routeIs('ponds.*')">
                         Ponds
                     </x-nav-link>
@@ -251,6 +259,14 @@
                     :href="route('admin.users.index')"
                     :active="request()->routeIs('admin.users.*')">
                     Users
+                </x-responsive-nav-link>
+            @endif
+
+            @if(Auth::user()->isAdmin())
+                <x-responsive-nav-link
+                    :href="route('admin.audit-logs.index')"
+                    :active="request()->routeIs('admin.audit-logs.*')">
+                    Audit Logs
                 </x-responsive-nav-link>
             @endif
 

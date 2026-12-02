@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\FeedingRecord;
 use App\Models\FeedingSchedule;
 use App\Models\Pond;
+use App\Services\AuditLogService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -15,7 +16,7 @@ class FeedingController extends Controller
      */
     public function index(Request $request)
     {
-        $user = auth()->user();
+        $user = $request->user();
 
         $pondsQuery = Pond::query();
 
@@ -32,7 +33,11 @@ class FeedingController extends Controller
             ->latest()
             ->get();
 
-        $records = FeedingRecord::with(['pond', 'feedingSchedule', 'recordedBy'])
+        $records = FeedingRecord::with([
+            'pond',
+            'feedingSchedule',
+            'recordedBy'
+        ])
             ->whereIn('pond_id', $pondIds)
             ->latest('fed_at')
             ->paginate(10);
@@ -83,7 +88,24 @@ class FeedingController extends Controller
 
         $this->authorizePond($validated['pond_id']);
 
-        FeedingSchedule::create($validated);
+        $schedule = FeedingSchedule::create($validated);
+
+        app(AuditLogService::class)->log(
+            action: 'created',
+            module: 'Feeding',
+            description: "Created feeding schedule '{$schedule->schedule_name}'.",
+            subject: $schedule,
+            newValues: $schedule->only([
+                'pond_id',
+                'schedule_name',
+                'feed_type',
+                'feed_amount_kg',
+                'scheduled_time',
+                'days_of_week',
+                'is_active',
+                'notes',
+            ])
+        );
 
         return redirect()
             ->route('feeding.index')
@@ -137,7 +159,36 @@ class FeedingController extends Controller
 
         $this->authorizePond($validated['pond_id']);
 
+        $oldValues = $schedule->only([
+            'pond_id',
+            'schedule_name',
+            'feed_type',
+            'feed_amount_kg',
+            'scheduled_time',
+            'days_of_week',
+            'is_active',
+            'notes',
+        ]);
+
         $schedule->update($validated);
+
+        app(AuditLogService::class)->log(
+            action: 'updated',
+            module: 'Feeding',
+            description: "Updated feeding schedule '{$schedule->schedule_name}'.",
+            subject: $schedule,
+            oldValues: $oldValues,
+            newValues: $schedule->only([
+                'pond_id',
+                'schedule_name',
+                'feed_type',
+                'feed_amount_kg',
+                'scheduled_time',
+                'days_of_week',
+                'is_active',
+                'notes',
+            ])
+        );
 
         return redirect()
             ->route('feeding.index')
@@ -150,6 +201,27 @@ class FeedingController extends Controller
     public function destroySchedule(FeedingSchedule $schedule)
     {
         $this->authorizePond($schedule->pond_id);
+
+        $oldValues = $schedule->only([
+            'pond_id',
+            'schedule_name',
+            'feed_type',
+            'feed_amount_kg',
+            'scheduled_time',
+            'days_of_week',
+            'is_active',
+            'notes',
+        ]);
+
+        $scheduleName = $schedule->schedule_name;
+
+        app(AuditLogService::class)->log(
+            action: 'deleted',
+            module: 'Feeding',
+            description: "Deleted feeding schedule '{$scheduleName}'.",
+            subject: $schedule,
+            oldValues: $oldValues
+        );
 
         $schedule->delete();
 
@@ -203,9 +275,26 @@ class FeedingController extends Controller
             );
         }
 
-        $validated['recorded_by'] = auth()->id();
+        $validated['recorded_by'] = $request->user()->id;
 
-        FeedingRecord::create($validated);
+        $record = FeedingRecord::create($validated);
+
+        app(AuditLogService::class)->log(
+            action: 'created',
+            module: 'Feeding',
+            description: "Recorded {$record->feeding_method} feeding of {$record->quantity_kg} kg of {$record->feed_type}.",
+            subject: $record,
+            newValues: $record->only([
+                'pond_id',
+                'feeding_schedule_id',
+                'recorded_by',
+                'feed_type',
+                'quantity_kg',
+                'fed_at',
+                'feeding_method',
+                'notes',
+            ])
+        );
 
         return redirect()
             ->route('feeding.index')

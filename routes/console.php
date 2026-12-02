@@ -5,7 +5,7 @@ use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 
-// Check the configured interval when the scheduler evaluates the task.
+// Sensor simulation scheduler.
 Schedule::command('sensors:simulate')
     ->everyMinute()
     ->when(function (): bool {
@@ -14,12 +14,15 @@ Schedule::command('sensors:simulate')
             '1'
         );
 
-        // Keep the interval within the allowed range.
         $simulationInterval = max(1, min(60, $simulationInterval));
 
-        // Run only when the current minute matches the interval.
         return now()->minute % $simulationInterval === 0;
     });
+
+// Automatic feeding schedule detection.
+Schedule::command('feedsense:process-feeding-schedules')
+    ->everyMinute()
+    ->withoutOverlapping();
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
