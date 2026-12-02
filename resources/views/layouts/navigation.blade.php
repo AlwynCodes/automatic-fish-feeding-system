@@ -1,352 +1,604 @@
+@php
+    $user = Auth::user();
 
-<nav x-data="{ open: false }" class="bg-white border-b border-gray-100">
-   @php
-        $user = Auth::user();
+    $unreadNotifications = $user->unreadNotifications()->count();
+    $recentNotifications = $user->unreadNotifications()
+        ->latest()
+        ->take(5)
+        ->get();
 
-        $unreadNotifications = $user->unreadNotifications()->count();
+    $navigationItems = [];
 
-        $recentNotifications = $user->unreadNotifications()
-            ->latest()
-            ->take(5)
-            ->get();
-    @endphp
+    if ($user->isAdmin()) {
+        $navigationItems[] = [
+            'label' => 'Users',
+            'url' => route('admin.users.index'),
+            'active' => request()->routeIs('admin.users.*'),
+            'icon' => 'users',
+        ];
 
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex justify-between h-16">
+        $navigationItems[] = [
+            'label' => 'Audit Logs',
+            'url' => route('admin.audit-logs.index'),
+            'active' => request()->routeIs('admin.audit-logs.*'),
+            'icon' => 'clipboard',
+        ];
+    }
 
-            <div class="flex">
-                <!-- Logo -->
-                <div class="shrink-0 flex items-center">
-                    <a href="{{ route('dashboard') }}">
-                        <x-application-logo class="block h-9 w-auto fill-current text-gray-800" />
-                    </a>
-                </div>
+    $navigationItems[] = [
+        'label' => 'Ponds',
+        'url' => route('ponds.index'),
+        'active' => request()->routeIs('ponds.*'),
+        'icon' => 'pond',
+    ];
 
-                <!-- Desktop Navigation -->
-                <div class="hidden space-x-8 sm:-my-px sm:ms-10 sm:flex">
+    $navigationItems[] = [
+        'label' => 'Sensors',
+        'url' => route('sensors.index'),
+        'active' => request()->routeIs('sensors.index', 'sensors.live-data'),
+        'icon' => 'sensors',
+    ];
 
-                  @if(Auth::user()->isAdmin())
-                    <x-nav-link
-                        :href="route('admin.users.index')"
-                        :active="request()->routeIs('admin.users.*')">
-                        Users
-                    </x-nav-link>
-                    @endif
+    $navigationItems[] = [
+        'label' => 'Thresholds',
+        'url' => route('thresholds.index'),
+        'active' => request()->routeIs('thresholds.*'),
+        'icon' => 'sliders',
+    ];
 
-                    @if(Auth::user()->isAdmin())
-                        <x-nav-link
-                            :href="route('admin.audit-logs.index')"
-                            :active="request()->routeIs('admin.audit-logs.*')">
-                            Audit Logs
-                        </x-nav-link>
-                    @endif
+    $navigationItems[] = [
+        'label' => 'Alerts',
+        'url' => route('alerts.index'),
+        'active' => request()->routeIs('alerts.*'),
+        'icon' => 'alerts',
+    ];
 
-                    <x-nav-link :href="route('ponds.index')" :active="request()->routeIs('ponds.*')">
-                        Ponds
-                    </x-nav-link>
+    $navigationItems[] = [
+        'label' => 'Feeding',
+        'url' => route('feeding.index'),
+        'active' => request()->routeIs('feeding.index', 'feeding.records.*', 'feeding.schedules.*'),
+        'icon' => 'feeding',
+    ];
 
-                    <x-nav-link :href="route('sensors.index')" :active="request()->routeIs('sensors.index', 'sensors.live-data')">
-                        Sensors
-                    </x-nav-link>
+    $navigationItems[] = [
+        'label' => 'Reports',
+        'url' => route('feeding.reports.index'),
+        'active' => request()->routeIs('feeding.reports.*'),
+        'icon' => 'reports',
+    ];
+@endphp
 
-                    <x-nav-link :href="route('thresholds.index')" :active="request()->routeIs('thresholds.*')">
-                        Thresholds
-                    </x-nav-link>
+<style>
+    :root {
+        --fs-sidebar: #142D4A;
+        --fs-sidebar-soft: #1B3B5D;
+        --fs-sidebar-hover: #244B70;
+        --fs-primary: #2585C7;
+        --fs-sky: #62B6E8;
+        --fs-ice: #F1F6FC;
+        --fs-ink: #1D2B3A;
+        --fs-muted: #718399;
+    }
 
-                    <x-nav-link :href="route('alerts.index')" :active="request()->routeIs('alerts.*')">
-                        Alerts
-                    </x-nav-link>
+    [x-cloak] { display: none !important; }
 
-                    <x-nav-link
-                        :href="route('feeding.index')"
-                        :active="request()->routeIs('feeding.index', 'feeding.records.*', 'feeding.schedules.*')">
-                        Feeding
-                    </x-nav-link>
+    /* Make room for the fixed desktop sidebar and top utility bar. */
+    @media (min-width: 768px) {
+        body:has(.fs-sidebar) {
+            padding-left: 264px;
+            padding-top: 76px;
+        }
+    }
 
-                    <x-nav-link
-                        :href="route('feeding.reports.index')"
-                        :active="request()->routeIs('feeding.reports.*')">
-                        Reports
-                    </x-nav-link>
+    @media (max-width: 767px) {
+        body:has(.fs-sidebar) {
+            padding-left: 0;
+            padding-top: 66px;
+        }
+    }
 
-                </div>
+    .fs-sidebar {
+        position: fixed;
+        inset: 0 auto 0 0;
+        z-index: 60;
+        display: flex;
+        flex-direction: column;
+        width: 264px;
+        padding: 25px 16px 18px;
+        color: #fff;
+        background: var(--fs-sidebar);
+        box-shadow: 8px 0 28px rgba(20, 45, 74, .10);
+    }
+
+    .fs-brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 58px;
+        padding: 0 10px 22px;
+        border-bottom: 1px solid rgba(255,255,255,.11);
+    }
+
+    .fs-brand-mark {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 43px;
+        height: 43px;
+        flex: 0 0 43px;
+        overflow: hidden;
+        border-radius: 13px;
+        background: rgba(255,255,255,.96);
+    }
+
+    .fs-brand-mark img { width: 37px; height: 37px; object-fit: contain; }
+    .fs-brand-name { color: #fff; font-size: 19px; font-weight: 750; letter-spacing: -.45px; }
+    .fs-brand-caption { margin-top: 2px; color: #AFC7DD; font-size: 10px; letter-spacing: .11em; text-transform: uppercase; }
+
+    .fs-nav-label {
+        padding: 25px 12px 10px;
+        color: #91ABC4;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: .13em;
+        text-transform: uppercase;
+    }
+
+    .fs-nav-list { display: flex; flex-direction: column; gap: 5px; }
+
+    .fs-nav-link {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        min-height: 46px;
+        padding: 0 13px;
+        border: 1px solid transparent;
+        border-radius: 11px;
+        color: #C6D6E5;
+        font-size: 13px;
+        font-weight: 550;
+        text-decoration: none;
+        transition: background .18s ease, color .18s ease, border-color .18s ease;
+    }
+
+    .fs-nav-link:hover {
+        color: #fff;
+        background: var(--fs-sidebar-hover);
+    }
+
+    .fs-nav-link.is-active {
+        color: #fff;
+        border-color: rgba(98,182,232,.20);
+        background: linear-gradient(100deg, rgba(37,133,199,.42), rgba(98,182,232,.15));
+        box-shadow: inset 3px 0 0 var(--fs-sky);
+    }
+
+    .fs-nav-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 20px;
+        height: 20px;
+        flex: 0 0 20px;
+        color: #A9C5DC;
+    }
+
+    .fs-nav-link.is-active .fs-nav-icon { color: #8ED0F4; }
+    .fs-sidebar-spacer { flex: 1; }
+
+    .fs-sidebar-note {
+        margin: 16px 4px 15px;
+        padding: 13px 14px;
+        border: 1px solid rgba(255,255,255,.10);
+        border-radius: 12px;
+        background: rgba(255,255,255,.055);
+    }
+
+    .fs-sidebar-note-title { color: #E7F2FA; font-size: 11px; font-weight: 650; }
+    .fs-sidebar-note-text { margin-top: 4px; color: #9FB7CD; font-size: 10px; line-height: 1.5; }
+
+    .fs-sidebar-account {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 14px 9px 2px;
+        border-top: 1px solid rgba(255,255,255,.11);
+    }
+
+    .fs-avatar {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        flex: 0 0 36px;
+        border-radius: 50%;
+        color: #12324F;
+        background: #BFE5F8;
+        font-size: 13px;
+        font-weight: 750;
+    }
+
+    .fs-account-name { overflow: hidden; color: #fff; font-size: 11px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+    .fs-account-role { margin-top: 3px; color: #AFC7DD; font-size: 10px; }
+
+    .fs-topbar {
+        position: fixed;
+        z-index: 50;
+        top: 0;
+        right: 0;
+        left: 264px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 76px;
+        padding: 0 34px;
+        border-bottom: 1px solid #E4ECF4;
+        background: rgba(255,255,255,.96);
+        backdrop-filter: blur(12px);
+    }
+
+    .fs-topbar-eyebrow { color: var(--fs-muted); font-size: 10px; font-weight: 650; letter-spacing: .10em; text-transform: uppercase; }
+    .fs-topbar-title { margin-top: 3px; color: var(--fs-ink); font-size: 14px; font-weight: 700; }
+    .fs-topbar-actions { display: flex; align-items: center; gap: 14px; }
+
+    .fs-icon-button {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 40px;
+        height: 40px;
+        border: 1px solid #E4ECF4;
+        border-radius: 12px;
+        color: #60758A;
+        background: #fff;
+        transition: all .18s ease;
+    }
+
+    .fs-icon-button:hover { color: var(--fs-primary); border-color: #C8E1F3; background: #F5FAFE; }
+
+    .fs-notification-count {
+        position: absolute;
+        top: -5px;
+        right: -5px;
+        display: flex;
+        min-width: 18px;
+        height: 18px;
+        align-items: center;
+        justify-content: center;
+        padding: 0 4px;
+        border: 2px solid #fff;
+        border-radius: 999px;
+        color: #fff;
+        background: #E05252;
+        font-size: 9px;
+        font-weight: 750;
+    }
+
+    .fs-user-trigger {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 5px 8px 5px 5px;
+        border: 1px solid transparent;
+        border-radius: 12px;
+        color: var(--fs-ink);
+        background: transparent;
+        transition: background .18s ease;
+    }
+
+    .fs-user-trigger:hover { background: #F4F8FC; }
+    .fs-user-trigger .fs-avatar { width: 34px; height: 34px; flex-basis: 34px; }
+    .fs-user-name { max-width: 180px; overflow: hidden; font-size: 12px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+    .fs-user-role { margin-top: 2px; color: var(--fs-muted); font-size: 10px; text-align: left; }
+
+    .fs-dropdown {
+        overflow: hidden;
+        border: 1px solid #E4ECF4;
+        border-radius: 14px;
+        background: #fff;
+        box-shadow: 0 18px 45px rgba(29,43,58,.14);
+    }
+
+    .fs-dropdown-heading { display: flex; align-items: center; justify-content: space-between; padding: 15px 17px; border-bottom: 1px solid #EDF2F7; }
+    .fs-dropdown-title { color: var(--fs-ink); font-size: 13px; font-weight: 700; }
+    .fs-dropdown-subtitle { color: var(--fs-muted); font-size: 10px; }
+    .fs-notification-item { padding: 13px 17px; border-bottom: 1px solid #F0F4F8; transition: background .15s ease; }
+    .fs-notification-item:hover { background: #F7FAFD; }
+    .fs-notification-item:last-child { border-bottom: 0; }
+    .fs-notification-link { color: var(--fs-primary); font-size: 11px; font-weight: 700; text-decoration: none; }
+    .fs-notification-link:hover { color: #17699F; }
+
+    .fs-mobile-bar { display: none; }
+    .fs-mobile-drawer { display: none; }
+
+    @media (max-width: 767px) {
+        .fs-sidebar { display: none; }
+        .fs-topbar { display: none; }
+        .fs-mobile-bar {
+            position: fixed;
+            z-index: 70;
+            top: 0;
+            right: 0;
+            left: 0;
+            display: flex;
+            height: 66px;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 17px;
+            border-bottom: 1px solid #E4ECF4;
+            background: #fff;
+            box-shadow: 0 3px 15px rgba(20,45,74,.05);
+        }
+        .fs-mobile-brand { display: flex; align-items: center; gap: 9px; color: var(--fs-ink); font-size: 17px; font-weight: 750; }
+        .fs-mobile-brand img { width: 34px; height: 34px; object-fit: contain; }
+        .fs-mobile-actions { display: flex; align-items: center; gap: 8px; }
+        .fs-mobile-drawer {
+            position: fixed;
+            z-index: 80;
+            inset: 0;
+            display: block;
+        }
+        .fs-mobile-backdrop { position: absolute; inset: 0; background: rgba(10,25,42,.54); }
+        .fs-mobile-panel {
+            position: absolute;
+            inset: 0 auto 0 0;
+            display: flex;
+            width: min(290px, 86vw);
+            flex-direction: column;
+            overflow-y: auto;
+            padding: 20px 15px 18px;
+            color: #fff;
+            background: var(--fs-sidebar);
+            box-shadow: 15px 0 35px rgba(0,0,0,.18);
+        }
+        .fs-mobile-panel .fs-nav-label { padding-top: 24px; }
+        .fs-mobile-panel .fs-sidebar-account { margin-top: 24px; }
+        .fs-mobile-close {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            border: 1px solid rgba(255,255,255,.16);
+            border-radius: 10px;
+            color: #fff;
+            background: rgba(255,255,255,.08);
+        }
+    }
+</style>
+
+<nav x-data="{ open: false, notificationOpen: false }" @keydown.escape.window="open = false; notificationOpen = false">
+    {{-- Desktop sidebar --}}
+    <aside class="fs-sidebar">
+        <a href="{{ route('dashboard') }}" class="fs-brand" style="text-decoration:none;">
+            <div class="fs-brand-mark">
+                <img src="{{ asset('images/feedsense-logo.webp') }}" alt="FeedSense logo">
             </div>
+            <div>
+                <div class="fs-brand-name">FeedSense</div>
+                <div class="fs-brand-caption">Aquaculture Management</div>
+            </div>
+        </a>
 
-            <!-- Right Navigation -->
-            <div class="hidden sm:flex sm:items-center sm:ms-6">
+        <div class="fs-nav-label">Main Menu</div>
+        <div class="fs-nav-list">
+            @foreach ($navigationItems as $item)
+                <a href="{{ $item['url'] }}" class="fs-nav-link {{ $item['active'] ? 'is-active' : '' }}" @if($item['active']) aria-current="page" @endif>
+                    <span class="fs-nav-icon">
+                        @switch($item['icon'])
+                            @case('users')
+                                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                                @break
+                            @case('clipboard')
+                                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="18" rx="2"/><path d="M9 4.5V3h6v1.5M9 10h6M9 14h6M9 18h3"/></svg>
+                                @break
+                            @case('pond')
+                                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8c2.2-2 4.3-2 6.5 0s4.3 2 6.5 0 3.8-2 5 0"/><path d="M3 13c2.2-2 4.3-2 6.5 0s4.3 2 6.5 0 3.8-2 5 0"/><path d="M3 18c2.2-2 4.3-2 6.5 0s4.3 2 6.5 0 3.8-2 5 0"/></svg>
+                                @break
+                            @case('sensors')
+                                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l3-8 5 16 3-8h5"/></svg>
+                                @break
+                            @case('sliders')
+                                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M2 14h4M10 8h4M18 16h4"/></svg>
+                                @break
+                            @case('alerts')
+                                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
+                                @break
+                            @case('feeding')
+                                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3v7M7 3v7M4 7h3M5.5 10v11M15 3v18M15 3c3 2 4 5 4 8h-4"/></svg>
+                                @break
+                            @case('reports')
+                                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 14 4-4 4 3 5-7"/></svg>
+                                @break
+                        @endswitch
+                    </span>
+                    <span>{{ $item['label'] }}</span>
+                </a>
+            @endforeach
+        </div>
 
-                
-                <!-- Notification Bell Dropdown -->
-                <div x-data="{ notificationOpen: false }" class="relative me-3">
+        <div class="fs-sidebar-spacer"></div>
 
-                    <button
-                        @click="notificationOpen = !notificationOpen"
-                        @click.away="notificationOpen = false"
-                        type="button"
-                        class="relative inline-flex items-center justify-center p-2 text-gray-500 hover:text-blue-600 transition"
-                        title="Notifications">
+        <div class="fs-sidebar-note">
+            <div class="fs-sidebar-note-title">FeedSense Control Center</div>
+            <div class="fs-sidebar-note-text">Monitor pond conditions and manage feeding operations from one place.</div>
+        </div>
 
-                        <svg xmlns="http://www.w3.org/2000/svg"
-                            class="h-6 w-6"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
-                            stroke-width="1.8">
+        <div class="fs-sidebar-account">
+            <div class="fs-avatar">{{ strtoupper(substr($user->name, 0, 1)) }}</div>
+            <div style="min-width:0; flex:1;">
+                <div class="fs-account-name">{{ $user->name }}</div>
+                <div class="fs-account-role">{{ $user->isAdmin() ? 'Administrator' : 'Farmer' }}</div>
+            </div>
+        </div>
+    </aside>
 
-                            <path stroke-linecap="round"
-                                stroke-linejoin="round"
-                                d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-                        </svg>
+    {{-- Desktop top utility bar --}}
+    <div class="fs-topbar">
+        <div>
+            <div class="fs-topbar-eyebrow">FeedSense Workspace</div>
+            <div class="fs-topbar-title">Aquaculture Management System</div>
+        </div>
 
-                        @if($unreadNotifications > 0)
-                            <span class="absolute top-0 right-0 min-w-[18px] h-[18px] px-1
-                                flex items-center justify-center rounded-full
-                                bg-red-600 text-white text-[10px] font-bold">
-                                {{ $unreadNotifications > 99 ? '99+' : $unreadNotifications }}
-                            </span>
-                        @endif
-                    </button>
+        <div class="fs-topbar-actions">
+            {{-- Notification dropdown --}}
+            <div class="relative">
+                <button type="button" class="fs-icon-button" @click="notificationOpen = !notificationOpen" @click.away="notificationOpen = false" aria-label="Open notifications" :aria-expanded="notificationOpen.toString()">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
+                    @if ($unreadNotifications > 0)
+                        <span class="fs-notification-count">{{ $unreadNotifications > 99 ? '99+' : $unreadNotifications }}</span>
+                    @endif
+                </button>
 
-                    <!-- Dropdown Panel -->
-                    <div
-                        x-cloak 
-                        x-show="notificationOpen"
-                        x-transition
-                        style="width: 420px; max-width: calc(100vw - 2rem);"
-                        class="absolute right-0 mt-3 bg-white rounded-xl shadow-lg border border-gray-200 z-50">
+                <div x-cloak x-show="notificationOpen" x-transition.origin.top.right class="fs-dropdown absolute right-0 mt-3 z-50" style="width: 370px; max-width: calc(100vw - 2rem);">
+                    <div class="fs-dropdown-heading">
+                        <div class="fs-dropdown-title">Notifications</div>
+                        <div class="fs-dropdown-subtitle">{{ $unreadNotifications }} unread</div>
+                    </div>
 
-                        <div class="px-4 py-3 border-b border-gray-100 flex justify-between items-center">
-                            <h3 class="font-semibold text-gray-800">
-                                Notifications
-                            </h3>
-
-                            <span class="text-xs text-gray-500">
-                                {{ $unreadNotifications }} unread
-                            </span>
-                        </div>
-
-                        <div class="max-h-80 overflow-y-auto">
-
-                            @forelse($recentNotifications as $notification)
-                                @php
-                                    $data = $notification->data;
-                                    $severity = $data['severity'] ?? 'warning';
-                                @endphp
-
-                                <div class="px-4 py-3 border-b border-gray-100 hover:bg-gray-50">
-
-                                    <div class="flex items-start gap-2">
-
-                                        <span class="mt-1 h-2 w-2 rounded-full flex-shrink-0
-                                            {{ $severity === 'critical' ? 'bg-red-600' : 'bg-yellow-500' }}">
-                                        </span>
-
-                                        <div class="flex-1 min-w-0">
-
-                                            <p class="text-sm font-medium text-gray-800">
-                                                {{ $data['title'] ?? 'Pond Alert' }}
-                                            </p>
-
-                                            <div class="flex items-center gap-2 mt-1">
-
-                                                <span class="text-xs font-semibold
-                                                    {{ $severity === 'critical' ? 'text-red-600' : 'text-yellow-600' }}">
-                                                    {{ ucfirst($severity) }}
-                                                </span>
-
-                                                <span class="text-xs text-gray-400">
-                                                    {{ $notification->created_at->diffForHumans() }}
-                                                </span>
-
-                                            </div>
-
+                    <div style="max-height: 330px; overflow-y: auto;">
+                        @forelse ($recentNotifications as $notification)
+                            @php
+                                $data = $notification->data;
+                                $severity = $data['severity'] ?? 'warning';
+                            @endphp
+                            <div class="fs-notification-item">
+                                <div style="display:flex; align-items:flex-start; gap:10px;">
+                                    <span style="width:8px;height:8px;flex:0 0 8px;margin-top:5px;border-radius:50%;background:{{ $severity === 'critical' ? '#DC4C4C' : '#D9A441' }};"></span>
+                                    <div style="min-width:0;flex:1;">
+                                        <div style="color:#1D2B3A;font-size:12px;font-weight:650;line-height:1.45;">{{ $data['title'] ?? 'Pond Alert' }}</div>
+                                        <div style="display:flex;align-items:center;gap:9px;margin-top:5px;">
+                                            <span style="color:{{ $severity === 'critical' ? '#C43D3D' : '#A8791C' }};font-size:10px;font-weight:700;">{{ ucfirst($severity) }}</span>
+                                            <span style="color:#91A0B0;font-size:10px;">{{ $notification->created_at->diffForHumans() }}</span>
                                         </div>
                                     </div>
-
                                 </div>
+                            </div>
+                        @empty
+                            <div style="padding:28px 18px;text-align:center;color:#718399;font-size:12px;">You're all caught up!</div>
+                        @endforelse
+                    </div>
 
-                            @empty
-                                <div class="px-4 py-8 text-center">
-                                    <p class="text-sm text-gray-500">
-                                        You're all caught up!
-                                    </p>
-                                </div>
-                            @endforelse
-
-                        </div>
-
-                        <div class="border-t border-gray-100 p-3 text-center">
-                            <a href="{{ route('notifications.index') }}"
-                                class="text-sm font-semibold text-blue-600 hover:text-blue-800">
-                                View Full Details
-                            </a>
-                        </div>
-
+                    <div style="padding:12px 17px;border-top:1px solid #EDF2F7;text-align:center;">
+                        <a href="{{ route('notifications.index') }}" class="fs-notification-link">View All Notifications</a>
                     </div>
                 </div>
-
-
-                <!-- Settings Dropdown -->
-                <x-dropdown align="right" width="48">
-                    <x-slot name="trigger">
-                        <button class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-gray-500 bg-white hover:text-gray-700 focus:outline-none transition">
-
-                            <div>{{ Auth::user()->name }}</div>
-
-                            <div class="ms-1">
-                                <svg class="fill-current h-4 w-4"
-                                    xmlns="http://www.w3.org/2000/svg"
-                                    viewBox="0 0 20 20">
-                                    <path fill-rule="evenodd"
-                                        d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
-                                        clip-rule="evenodd" />
-                                </svg>
-                            </div>
-
-                        </button>
-                    </x-slot>
-
-                    <x-slot name="content">
-                        <x-dropdown-link :href="route('profile.edit')">
-                            Profile
-                        </x-dropdown-link>
-
-                        <form method="POST" action="{{ route('logout') }}">
-                            @csrf
-
-                            <x-dropdown-link :href="route('logout')"
-                                onclick="event.preventDefault(); this.closest('form').submit();">
-                                Log Out
-                            </x-dropdown-link>
-                        </form>
-                    </x-slot>
-                </x-dropdown>
             </div>
 
-            <!-- Mobile Hamburger -->
-            <div class="-me-2 flex items-center sm:hidden">
-                <button @click="open = ! open"
-                    class="inline-flex items-center justify-center p-2 rounded-md text-gray-400 hover:text-gray-500 hover:bg-gray-100">
+            {{-- Account dropdown --}}
+            <x-dropdown align="right" width="48">
+                <x-slot name="trigger">
+                    <button type="button" class="fs-user-trigger">
+                        <span class="fs-avatar">{{ strtoupper(substr($user->name, 0, 1)) }}</span>
+                        <span style="text-align:left;min-width:0;">
+                            <span class="fs-user-name" style="display:block;">{{ $user->name }}</span>
+                            <span class="fs-user-role" style="display:block;">{{ $user->isAdmin() ? 'Administrator' : 'Farmer' }}</span>
+                        </span>
+                        <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor" style="color:#8394A6;flex:0 0 auto;"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.168l3.71-3.938a.75.75 0 1 1 1.09 1.032l-4.25 4.51a.75.75 0 0 1-1.09 0l-4.25-4.51a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd"/></svg>
+                    </button>
+                </x-slot>
 
-                    <svg class="h-6 w-6" stroke="currentColor" fill="none" viewBox="0 0 24 24">
-                        <path :class="{'hidden': open, 'inline-flex': ! open}"
-                            class="inline-flex"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            stroke-width="2"
-                            d="M4 6h16M4 12h16M4 18h16" />
-
-                        <path :class="{'hidden': ! open, 'inline-flex': open}"
-                            class="hidden"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            stroke-width="2"
-                            d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                </button>
-            </div>
-
+                <x-slot name="content">
+                    <x-dropdown-link :href="route('profile.edit')">Profile</x-dropdown-link>
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <x-dropdown-link :href="route('logout')" onclick="event.preventDefault(); this.closest('form').submit();">Log Out</x-dropdown-link>
+                    </form>
+                </x-slot>
+            </x-dropdown>
         </div>
     </div>
 
-    <!-- Mobile Navigation -->
-    <div :class="{'block': open, 'hidden': ! open}" class="hidden sm:hidden">
-
-        <div class="pt-2 pb-3 space-y-1">
-
-            @if(Auth::user()->isAdmin())
-                <x-responsive-nav-link
-                    :href="route('admin.users.index')"
-                    :active="request()->routeIs('admin.users.*')">
-                    Users
-                </x-responsive-nav-link>
-            @endif
-
-            @if(Auth::user()->isAdmin())
-                <x-responsive-nav-link
-                    :href="route('admin.audit-logs.index')"
-                    :active="request()->routeIs('admin.audit-logs.*')">
-                    Audit Logs
-                </x-responsive-nav-link>
-            @endif
-
-            <x-responsive-nav-link :href="route('ponds.index')" :active="request()->routeIs('ponds.*')">
-                Ponds
-            </x-responsive-nav-link>
-
-            <x-responsive-nav-link :href="route('sensors.index')" :active="request()->routeIs('sensors.index', 'sensors.live-data')">
-                Sensors
-            </x-responsive-nav-link>
-
-            <x-responsive-nav-link :href="route('thresholds.index')" :active="request()->routeIs('thresholds.*')">
-                Thresholds
-            </x-responsive-nav-link>
-
-            <x-responsive-nav-link :href="route('alerts.index')" :active="request()->routeIs('alerts.*')">
-                Alerts
-            </x-responsive-nav-link>
-
-            <x-responsive-nav-link
-                :href="route('feeding.index')"
-                :active="request()->routeIs('feeding.index', 'feeding.records.*', 'feeding.schedules.*')">
-                Feeding
-            </x-responsive-nav-link>
-
-            <x-responsive-nav-link
-                :href="route('feeding.reports.index')"
-                :active="request()->routeIs('feeding.reports.*')">
-                Reports
-            </x-responsive-nav-link>
-
-            <!-- Mobile Notifications -->
-            <x-responsive-nav-link
-                :href="route('notifications.index')"
-                :active="request()->routeIs('notifications.*')">
-
-                <span class="flex items-center justify-between w-full">
-                    <span>Notifications</span>
-
-                    @if($unreadNotifications > 0)
-                        <span class="px-2 py-1 rounded-full bg-red-600 text-white text-xs font-bold">
-                            {{ $unreadNotifications > 99 ? '99+' : $unreadNotifications }}
-                        </span>
-                    @endif
-                </span>
-
-            </x-responsive-nav-link>
-
+    {{-- Mobile top bar --}}
+    <div class="fs-mobile-bar">
+        <div class="fs-mobile-brand">
+            <img src="{{ asset('images/feedsense-logo.webp') }}" alt="FeedSense logo">
+            <span>FeedSense</span>
         </div>
+        <div class="fs-mobile-actions">
+            <a href="{{ route('notifications.index') }}" class="fs-icon-button" aria-label="Notifications">
+                <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
+                @if ($unreadNotifications > 0)
+                    <span class="fs-notification-count">{{ $unreadNotifications > 99 ? '99+' : $unreadNotifications }}</span>
+                @endif
+            </a>
+            <button type="button" class="fs-icon-button" @click="open = true" aria-label="Open navigation menu">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+            </button>
+        </div>
+    </div>
 
-        <!-- Responsive Settings -->
-        <div class="pt-4 pb-1 border-t border-gray-200">
-
-            <div class="px-4">
-                <div class="font-medium text-base text-gray-800">
-                    {{ Auth::user()->name }}
-                </div>
-
-                <div class="font-medium text-sm text-gray-500">
-                    {{ Auth::user()->email }}
-                </div>
+    {{-- Mobile slide-out navigation --}}
+    <div class="fs-mobile-drawer" x-cloak x-show="open" x-transition.opacity>
+        <div class="fs-mobile-backdrop" @click="open = false"></div>
+        <aside class="fs-mobile-panel" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="-translate-x-full" x-transition:enter-end="translate-x-0" x-transition:leave="transition ease-in duration-150" x-transition:leave-start="translate-x-0" x-transition:leave-end="-translate-x-full">
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:0 8px 21px;border-bottom:1px solid rgba(255,255,255,.11);">
+                <a href="{{ route('dashboard') }}" class="fs-brand" style="min-height:0;padding:0;border:0;text-decoration:none;">
+                    <div class="fs-brand-mark"><img src="{{ asset('images/feedsense-logo.webp') }}" alt="FeedSense logo"></div>
+                    <div>
+                        <div class="fs-brand-name">FeedSense</div>
+                        <div class="fs-brand-caption">Aquaculture Management</div>
+                    </div>
+                </a>
+                <button type="button" class="fs-mobile-close" @click="open = false" aria-label="Close navigation menu">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m18 6-12 12M6 6l12 12"/></svg>
+                </button>
             </div>
 
-            <div class="mt-3 space-y-1">
+            <div class="fs-nav-label">Main Menu</div>
+            <div class="fs-nav-list">
+                @foreach ($navigationItems as $item)
+                    <a href="{{ $item['url'] }}" class="fs-nav-link {{ $item['active'] ? 'is-active' : '' }}" @if($item['active']) aria-current="page" @endif>
+                        <span class="fs-nav-icon">
+                            @switch($item['icon'])
+                                @case('users')
+                                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                                    @break
+                                @case('clipboard')
+                                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="18" rx="2"/><path d="M9 4.5V3h6v1.5M9 10h6M9 14h6M9 18h3"/></svg>
+                                    @break
+                                @case('pond')
+                                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8c2.2-2 4.3-2 6.5 0s4.3 2 6.5 0 3.8-2 5 0"/><path d="M3 13c2.2-2 4.3-2 6.5 0s4.3 2 6.5 0 3.8-2 5 0"/><path d="M3 18c2.2-2 4.3-2 6.5 0s4.3 2 6.5 0 3.8-2 5 0"/></svg>
+                                    @break
+                                @case('sensors')
+                                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l3-8 5 16 3-8h5"/></svg>
+                                    @break
+                                @case('sliders')
+                                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M2 14h4M10 8h4M18 16h4"/></svg>
+                                    @break
+                                @case('alerts')
+                                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
+                                    @break
+                                @case('feeding')
+                                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3v7M7 3v7M4 7h3M5.5 10v11M15 3v18M15 3c3 2 4 5 4 8h-4"/></svg>
+                                    @break
+                                @case('reports')
+                                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 14 4-4 4 3 5-7"/></svg>
+                                    @break
+                            @endswitch
+                        </span>
+                        <span>{{ $item['label'] }}</span>
+                    </a>
+                @endforeach
+            </div>
 
-                <x-responsive-nav-link :href="route('profile.edit')">
-                    Profile
-                </x-responsive-nav-link>
-
+            <div class="fs-sidebar-spacer"></div>
+            <div class="fs-sidebar-account">
+                <div class="fs-avatar">{{ strtoupper(substr($user->name, 0, 1)) }}</div>
+                <div style="min-width:0;flex:1;">
+                    <div class="fs-account-name">{{ $user->name }}</div>
+                    <div class="fs-account-role">{{ $user->isAdmin() ? 'Administrator' : 'Farmer' }}</div>
+                </div>
+            </div>
+            <div style="padding:12px 8px 0;display:flex;gap:15px;">
+                <a href="{{ route('profile.edit') }}" style="color:#C6D6E5;font-size:11px;text-decoration:none;">Profile</a>
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
-
-                    <x-responsive-nav-link :href="route('logout')"
-                        onclick="event.preventDefault(); this.closest('form').submit();">
-                        Log Out
-                    </x-responsive-nav-link>
+                    <button type="submit" style="padding:0;border:0;color:#C6D6E5;background:transparent;font-size:11px;">Log Out</button>
                 </form>
-
             </div>
-        </div>
-
+        </aside>
     </div>
 </nav>
