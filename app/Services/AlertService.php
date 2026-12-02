@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Services;
 
 use App\Models\Alert;
@@ -6,7 +7,6 @@ use App\Models\SensorReading;
 use App\Models\SystemSetting;
 use App\Models\User;
 use App\Notifications\PondAlertNotification;
-use Illuminate\Support\Collection;
 
 class AlertService
 {
@@ -85,14 +85,14 @@ class AlertService
             }
         }
 
-        // Find an existing unresolved alert for this sensor.
+        // Find the existing unresolved alert for this sensor.
         $openAlert = Alert::where('sensor_id', $sensor->id)
             ->where('sensor_type', $sensor->sensor_type)
             ->whereIn('status', ['active', 'acknowledged'])
             ->latest()
             ->first();
 
-        // Resolve only after two consecutive recovered readings.
+        // Resolve only after five consecutive recovered readings.
         if ($severity === null) {
             if (!$openAlert) {
                 return;
@@ -120,7 +120,7 @@ class AlertService
             app(AuditLogService::class)->log(
                 'auto_resolved',
                 'Alerts',
-                "Alert #{$openAlert->id} for pond '{$pond->pond_name}' was automatically resolved after two consecutive recovered readings.",
+                "Alert #{$openAlert->id} for pond '{$pond->pond_name}' was automatically resolved after five consecutive recovered readings.",
                 $openAlert,
                 $oldValues,
                 [
@@ -158,7 +158,7 @@ class AlertService
             'threshold_value' => $thresholdValue,
         ];
 
-        // Update an existing unresolved alert.
+        // Update an existing unresolved alert instead of creating duplicates.
         if ($openAlert) {
             $wasEscalated = $openAlert->severity !== 'critical'
                 && $severity === 'critical';
@@ -189,7 +189,7 @@ class AlertService
             return;
         }
 
-        // Create a new alert when no unresolved alert exists.
+        // Create a new alert only when no unresolved alert exists.
         $alert = Alert::create(array_merge($alertData, [
             'status' => 'active',
         ]));
@@ -204,13 +204,15 @@ class AlertService
     }
 
     /**
-     * Require two consecutive recovered readings.
-     * Include the current reading even if it is not persisted.
+     * Require five consecutive recovered readings before resolving an alert.
+     * Include the current reading even if it has not been persisted yet.
      */
     private function hasConsecutiveRecoveredReadings(
         SensorReading $currentReading,
         $threshold
     ): bool {
+        $requiredReadings = 5;
+
         $query = SensorReading::where(
             'sensor_id',
             $currentReading->sensor_id
@@ -221,23 +223,21 @@ class AlertService
             $readings = $query
                 ->orderByDesc('measured_at')
                 ->orderByDesc('id')
-                ->take(2)
+                ->take($requiredReadings)
                 ->get();
         } else {
-            // Otherwise, combine it with the latest persisted reading.
-            $previousReading = $query
+            // Otherwise, combine it with the four latest persisted readings.
+            $previousReadings = $query
                 ->orderByDesc('measured_at')
                 ->orderByDesc('id')
-                ->first();
+                ->take($requiredReadings - 1)
+                ->get();
 
-            $readings = collect([$currentReading]);
-
-            if ($previousReading) {
-                $readings->push($previousReading);
-            }
+            $readings = collect([$currentReading])
+                ->concat($previousReadings);
         }
 
-        if ($readings->count() < 2) {
+        if ($readings->count() < $requiredReadings) {
             return false;
         }
 
