@@ -6,9 +6,9 @@
 
 Servo feederServo;
 
-const int CLOSED_POSITION = 0;
-const int OPEN_POSITION = 90;
-const unsigned long DISPENSE_DURATION = 800;
+const int STOP_SIGNAL = 1490;
+const int OPEN_SIGNAL = 1000;
+const unsigned long DISPENSE_DURATION = 3000;
 
 bool isFeeding = false;
 unsigned long feedingStartTime = 0;
@@ -24,13 +24,13 @@ void startFeeding() {
     isFeeding = true;
     feedingStartTime = millis();
 
-    feederServo.write(OPEN_POSITION);
+    feederServo.writeMicroseconds(OPEN_SIGNAL);
 
     Serial.println("FEEDING_STARTED");
 }
 
 void stopFeeding() {
-    feederServo.write(CLOSED_POSITION);
+    feederServo.writeMicroseconds(STOP_SIGNAL);
 
     isFeeding = false;
 
@@ -57,7 +57,7 @@ void setup() {
 
     feederServo.setPeriodHertz(50);
     feederServo.attach(SERVO_PIN, 500, 2400);
-    feederServo.write(CLOSED_POSITION);
+    feederServo.writeMicroseconds(STOP_SIGNAL);
 
     delay(500);
 
